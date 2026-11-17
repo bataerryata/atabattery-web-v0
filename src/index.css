@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ata-navy: #001325;
+  --color-ata-obsidian: #07111D;
+  --color-ata-surface: #0D1B2A;
+  --color-ata-graphite: #202D3A;
+  --color-ata-steel: #8294A6;
+  --color-ata-ice: #F2F6F8;
+  --color-ata-cyan: #00D2F8;
+  --color-ata-gold: #C9A227;
+  --color-ata-gold-metallic: #D4AF37;
+
+  --font-sans: "Estedad", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-spec: "Space Grotesk", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: "Estedad", system-ui, sans-serif;
+    background-color: #07111D;
+    color: #F2F6F8;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #07111D;
+    color: #F2F6F8;
+    line-height: 1.75;
+    overflow-x: clip;
+  }
+}
+
+.font-spec {
+  font-family: "Space Grotesk", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision architectural surfaces */
+.ata-glass-header {
+  background: rgba(7, 17, 29, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(32, 45, 58, 0.9);
+}
+
+.ata-card {
+  background-color: #001325;
+  border: 1px solid #202D3A;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ata-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 210, 248, 0.5);
+  box-shadow: 0 14px 32px -10px rgba(0, 210, 248, 0.18);
+}
+
+.ata-card-interactive:focus-within {
+  border-color: rgba(0, 210, 248, 0.45);
+}
+
+.ata-btn-press {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.ata-btn-press:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ata-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 210, 248, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 210, 248, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Controlled cinematic motion (compositor-only transform & opacity) */
+@keyframes ataCameraDrift {
+  0% {
+    transform: scale(1.03) translateY(0px);
+  }
+  50% {
+    transform: scale(1) translateY(-4px);
+  }
+  100% {
+    transform: scale(1.03) translateY(0px);
+  }
+}
+
+@keyframes ataBeamSweep {
+  0% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes ataTunnelDolly {
+  0% {
+    transform: scale(0.97) translateY(6px);
+  }
+  100% {
+    transform: scale(1.075) translateY(-4px);
+  }
+}
+
+@keyframes ataTunnelExpand {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 0.78;
+  }
+}
+
+@keyframes ataMistDrift {
+  0% {
+    transform: translateX(-4%);
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(4%);
+    opacity: 0.4;
+  }
+}
+
+@keyframes ataLightStreak {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes ataEnergyDash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes ataLogoSweep {
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ataLogoEntrance {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ataPageEnter {
+  0% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.hero-camera-drift {
+  animation: ataCameraDrift 16s ease-in-out infinite;
+}
+
+.hero-beam-pulse {
+  animation: ataBeamSweep 4.5s ease-in-out infinite;
+}
+
+.intro-tunnel-dolly {
+  animation: ataTunnelDolly 3.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-tunnel-expand {
+  animation: ataTunnelExpand 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-mist-drift {
+  animation: ataMistDrift 4.2s ease-in-out infinite alternate;
+}
+
+.intro-light-streak {
+  animation: ataLightStreak 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ata-energy-flow {
+  stroke-dasharray: 6 6;
+  animation: ataEnergyDash 1.8s linear infinite;
+}
+
+.ata-logo-reveal {
+  animation: ataLogoEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ata-logo-sweep {
+  animation: ataLogoSweep 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s 1 forwards;
+}
+
+.ata-page-enter {
+  animation: ataPageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hero-camera-drift,
+  .hero-beam-pulse,
+  .intro-tunnel-dolly,
+  .intro-tunnel-expand,
+  .intro-mist-drift,
+  .intro-light-streak,
+  .ata-energy-flow,
+  .ata-logo-reveal,
+  .ata-logo-sweep,
+  .ata-page-enter {
+    animation: none !important;
+    transform: none !important;
+  }
+}

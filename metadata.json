@@ -1,0 +1,6 @@
+{
+  "name": "ATA Battery | آتا باتری",
+  "description": "وب‌سایت رسمی آتا باتری (ATA Battery) و معرفی تخصصی باتری‌های خودرویی و سنگین زیما (ZIMA) با کاتالوگ فنی، انتخابگر هوشمند باتری خودرو، استعلام گارانتی و همکاری تجاری.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

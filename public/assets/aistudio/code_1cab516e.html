@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" dir="rtl" lang="fa" style="width: 100%; min-height: 100%; overflow-x: hidden; overflow-y: auto; position: relative;"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>آتا باتری | ATA Battery سامانه جامع تخصصی باتری و انرژی خودرو</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#001325',
+              cyan: '#00D2F8',
+              obsidian: '#07111D',
+              graphite: '#202D3A',
+              steel: '#8294A6',
+              ice: '#F2F6F8',
+              gold: '#D4AF37',
+              goldlight: '#F3E5AB'
+            }
+          },
+          fontFamily: {
+            mono: ['Space Grotesk', 'monospace'],
+            sans: ['Estedad', 'Vazirmatn', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css');
+    body {
+      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #07111D;
+      color: #F2F6F8;
+      overflow-x: hidden;
+    }
+    .font-spec {
+      font-family: 'Space Grotesk', monospace;
+    }
+
+    /* Ambient Cybernetic Pulse */
+    @keyframes cyberPulse {
+      0%, 100% {
+        box-shadow: 0 0 20px -3px rgba(0, 210, 248, 0.28), inset 0 0 15px -3px rgba(0, 210, 248, 0.12);
+      }
+      50% {
+        box-shadow: 0 0 38px 2px rgba(0, 210, 248, 0.48), inset 0 0 25px 0px rgba(0, 210, 248, 0.22);
+      }
+    }
+    .ambient-glow-card {
+      animation: cyberPulse 4.5s ease-in-out infinite;
+    }
+
+    /* Headlight glow animation on dark sports car */
+    @keyframes headlightGlow {
+      0% {
+        opacity: 0.2;
+        filter: drop-shadow(0 0 4px rgba(0, 210, 248, 0.2));
+      }
+      50% {
+        opacity: 0.95;
+        filter: drop-shadow(0 0 30px rgba(0, 210, 248, 0.95)) drop-shadow(0 0 60px rgba(0, 210, 248, 0.5));
+      }
+      100% {
+        opacity: 0.85;
+        filter: drop-shadow(0 0 24px rgba(0, 210, 248, 0.8)) drop-shadow(0 0 45px rgba(0, 210, 248, 0.4));
+      }
+    }
+    .hero-headlight-active {
+      animation: headlightGlow 2.4s ease-out forwards;
+    }
+
+    /* Subtle Cinematic Camera drift */
+    @keyframes cinematicPan {
+      0% { transform: scale(1.04) translateY(0px); }
+      50% { transform: scale(1.01) translateY(-6px); }
+      100% { transform: scale(1.04) translateY(0px); }
+    }
+    .cinematic-camera {
+      animation: cinematicPan 16s ease-in-out infinite;
+    }
+
+    /* Shimmer sweep effect */
+    .shimmer-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .shimmer-btn::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(
+        60deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 80%
+      );
+      transform: rotate(25deg);
+      transition: all 0.75s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .shimmer-btn:hover::after {
+      left: 140%;
+      opacity: 1;
+    }
+
+    .glass-nav {
+      background: rgba(7, 17, 29, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(0, 210, 248, 0.2);
+    }
+    .glass-card {
+      background: rgba(7, 17, 29, 0.76);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.3s ease;
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 210, 248, 0.45);
+      box-shadow: 0 12px 32px -8px rgba(0, 210, 248, 0.28), 0 0 1px 1px rgba(0, 210, 248, 0.2);
+    }
+
+    .page-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .page-section.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes radarPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 210, 248, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(0, 210, 248, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 210, 248, 0); }
+    }
+    .radar-pulse {
+      animation: radarPulse 2.2s infinite;
+    }
+
+    #cart-toast {
+      transform: translateY(120px) scale(0.92);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #cart-toast.show {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .cinematic-camera {
+        animation: none !important;
+      }
+    }
+  </style>
+<link data-snapdom="injected-import" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"/></head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-cyan selection:text-brand-navy relative bg-[#07111D]" style="width: 100%; min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; position: relative;">
+<!-- TOP READING PROGRESS BAR -->
+<div class="fixed top-0 left-0 right-0 h-[3px] bg-white/5 z-50 pointer-events-none">
+<div class="h-full w-0 bg-gradient-to-r from-brand-gold via-brand-cyan to-brand-gold shadow-[0_0_12px_rgba(0,210,248,0.9)]" id="top-progress-bar"></div>
+</div>
+<!-- TOP STATUS BAR: ACCURATE BRAND ARCHITECTURE NOTIFICATION -->
+<div class="bg-[#030c16] border-b border-white/5 py-1.5 px-4 text-xs text-brand-steel flex flex-wrap justify-between items-center z-40">
+<div class="flex items-center gap-4 flex-wrap">
+<span class="flex items-center gap-1.5 text-emerald-400">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+      شبکه اعزام فوری امداد باتری آتا (پوشش کلان‌شهرها)
+    </span>
+<span class="hidden md:inline text-white/20">|</span>
+<span class="hidden md:inline text-brand-steel">
+      معماری اصیل برندها: <strong class="text-white font-normal">زیما (ZIMA)</strong> زیرمجموعه شرکت <span class="text-brand-cyan">قلب صنعت جهان</span> • <strong class="text-white font-normal">دیاکو (DIACO)</strong> زیرمجموعه برند <span class="text-brand-cyan">پاسارگاد صنعت</span>
+</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-brand-gold flex items-center gap-1.5 text-[11px]">
+<i class="fa-solid fa-shield-halved"></i>
+      گارانتی معتبر تعویض در محل
+    </span>
+<span class="text-white/20">|</span>
+<div class="flex items-center gap-2 font-spec text-[11px] text-brand-steel">
+<span class="text-brand-cyan font-bold">FA</span>
+<span class="text-white/20">/</span>
+<span class="hover:text-white transition cursor-pointer">EN</span>
+</div>
+</div>
+</div>
+<!-- PERSISTENT APP HEADER / NAV -->
+<header class="sticky top-0 z-40 glass-nav transition-all duration-300 border-b border-amber-500/30">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+<!-- Brand Logo in Clean Badge -->
+<div class="flex items-center gap-6">
+<a class="group flex items-center" href="#home" onclick="navigateTo('home'); return false;">
+<div class="bg-white/95 rounded-xl p-2 px-3.5 shadow-md hover:bg-white transition duration-300 flex items-center border border-white/20 hover:shadow-[0_0_20px_rgba(0,210,248,0.4)]">
+<img alt="آتا باتری - ATA Battery" class="h-8 md:h-9 object-contain transform group-hover:scale-102 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEryKpnur-J33rd-0oMWf9pOGDue0ZbpBoNw12sOafrJigTL3aAmtYt5Ixqf0911IW8tnZyyNhuGVIEc5omBsTSt_n-BiYNYosrDNyRm3I8elz4fCaHpH6mXLIJjVE8p2WtNL03FakoVuorrBTd4EaewljHk_jWTlo5vQHKO3W2cXJ-jfnxeS-xhZTR5HQZ5kdsuyL4Y1_J6oSEjPYKUJvo53GVINdY3zLYeMJ0aJOi_N5iKOGeVuTow"/>
+</div>
+</a>
+<!-- Desktop Nav -->
+<nav class="hidden lg:flex items-center gap-1 xl:gap-2 mr-2">
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 text-brand-cyan bg-brand-cyan/10" data-page="home" onclick="navigateTo('home')">
+<i class="fa-solid fa-house-chimney ml-1.5 text-xs opacity-75"></i>خانه
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="finder" onclick="navigateTo('finder')">
+<i class="fa-solid fa-car ml-1.5 text-xs opacity-75"></i>انتخابگر هوشمند خودرو
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="catalog" onclick="navigateTo('catalog')">
+<i class="fa-solid fa-car-battery ml-1.5 text-xs opacity-75"></i>محصولات و کاتالوگ
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="calculator" onclick="navigateTo('calculator')">
+<i class="fa-solid fa-calculator ml-1.5 text-xs opacity-75"></i>استعلام قیمت و داغی
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="brands" onclick="navigateTo('brands')">
+<i class="fa-solid fa-network-wired ml-1.5 text-xs opacity-75"></i>معماری برندها
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="warranty" onclick="navigateTo('warranty')">
+<i class="fa-solid fa-certificate ml-1.5 text-xs opacity-75"></i>استعلام گارانتی
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="about" onclick="navigateTo('about')">
+<i class="fa-solid fa-flask-vial ml-1.5 text-xs opacity-75"></i>درباره ما
+        </button>
+<button class="nav-btn px-3 py-1.5 rounded-md text-sm font-medium transition duration-200 hover:text-white hover:bg-white/5 text-brand-steel" data-page="contact" onclick="navigateTo('contact')">
+<i class="fa-solid fa-headset ml-1.5 text-xs opacity-75"></i>تماس و امداد
+        </button>
+</nav>
+</div>
+<!-- Quick CTAs & Cart -->
+<div class="flex items-center gap-3">
+<!-- Cart Icon Trigger -->
+<button class="relative p-2.5 rounded-lg bg-brand-graphite/60 border border-white/10 hover:border-brand-cyan/60 text-white transition duration-300 flex items-center justify-center group active:scale-95" onclick="navigateTo('cart')" title="سبد خرید هوشمند">
+<i class="fa-solid fa-bag-shopping text-brand-cyan group-hover:scale-110 transition duration-300"></i>
+<span class="absolute -top-1.5 -right-1.5 bg-brand-cyan text-brand-navy font-bold font-spec text-[11px] w-5 h-5 rounded-full flex items-center justify-center shadow-lg" id="cart-counter">1</span>
+</button>
+<!-- 24H Hotline Phone Button -->
+<a class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-brand-graphite/40 border border-brand-steel/30 text-xs text-white hover:border-brand-cyan/60 hover:text-brand-cyan transition duration-300" href="tel:02188880000">
+<i class="fa-solid fa-phone text-brand-cyan"></i>
+<span class="font-spec tracking-wider text-sm font-semibold">۰۲۱-۸۸۸۸۰۰۰۰</span>
+</a>
+<!-- Dispatch Button -->
+<button class="shimmer-btn hidden md:flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-brand-gold via-amber-400 to-brand-gold text-brand-navy font-bold text-xs hover:shadow-[0_0_20px_rgba(212,175,55,0.45)] transition active:scale-95 duration-300 border border-amber-400/40" onclick="navigateTo('finder')"><i class="fa-solid fa-bolt"></i>تطبیق و اعزام باتری</button>
+<!-- Mobile Hamburger -->
+<button class="lg:hidden p-2 rounded-lg bg-brand-graphite/50 text-white hover:text-brand-cyan transition" onclick="toggleMobileMenu()">
+<i class="fa-solid fa-bars-staggered text-lg"></i>
+</button>
+</div>
+</div>
+<!-- Mobile Drawer -->
+<div class="hidden lg:hidden border-t border-white/10 bg-[#07111D] px-4 pt-3 pb-6 space-y-2" id="mobile-menu">
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-cyan bg-white/5 flex items-center justify-between" onclick="navigateTo('home'); toggleMobileMenu()">
+<span>خانه و شووروم سینمایی</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('finder'); toggleMobileMenu()">
+<span>سامانه ۵ مرحله‌ای انتخاب باتری خودرو</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('catalog'); toggleMobileMenu()">
+<span>کاتالوگ و ویترین محصولات تاییدشده</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('calculator'); toggleMobileMenu()">
+<span>استعلام قیمت و ارزش‌گذاری باتری کهنه (داغی)</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('brands'); toggleMobileMenu()">
+<span>معماری هلدینگ‌ها و برندها (قلب صنعت جهان، زیما، پاسارگاد، دیاکو)</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('warranty'); toggleMobileMenu()">
+<span>استعلام اصالت و گارانتی طلایی</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('about'); toggleMobileMenu()">
+<span>درباره ما و فرآیند مهندسی</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+<button class="w-full text-right px-3 py-2 rounded-md text-sm text-brand-steel hover:text-white flex items-center justify-between" onclick="navigateTo('contact'); toggleMobileMenu()">
+<span>تماس با ما و امداد شبانه‌روزی</span>
+<i class="fa-solid fa-chevron-left text-xs opacity-50"></i>
+</button>
+</div>
+</header>
+<!-- FLOATING PROTOTYPE SWITCHER DOCK -->
+<div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#07111D]/95 backdrop-blur-xl border border-amber-500/30 shadow-[0_12px_40px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.2)] rounded-full p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 text-xs transition duration-300 max-w-[94vw] overflow-x-auto select-none">
+<span class="hidden sm:inline font-mono text-[10px] text-brand-cyan font-bold px-2.5 py-1 bg-brand-cyan/15 rounded-full border border-brand-cyan/30 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-brand-cyan animate-ping"></span>
+    ATA PROTOTYPE
+  </span>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 active:scale-90 text-brand-cyan bg-brand-cyan/20 font-medium" data-target="home" onclick="navigateTo('home')">خانه و شووروم</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="finder" onclick="navigateTo('finder')">انتخابگر خودرو</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="calculator" onclick="navigateTo('calculator')">محاسبه داغی</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="catalog" onclick="navigateTo('catalog')">کاتالوگ</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="brands" onclick="navigateTo('brands')">معماری برندها</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="warranty" onclick="navigateTo('warranty')">گارانتی</button>
+<button class="dock-btn px-3 py-1.5 rounded-full transition-all duration-200 hover:text-white active:scale-90 text-brand-steel" data-target="contact" onclick="navigateTo('contact')">تماس</button>
+</div>
+<!-- EMERGENCY FLOATING RADAR ACTION BUTTON -->
+<aside aria-label="امداد فوری باتری خودرو" class="fixed bottom-24 right-5 sm:bottom-8 sm:right-8 z-40">
+<button class="radar-pulse relative group flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-brand-cyan to-[#00b4d8] text-brand-navy shadow-2xl hover:scale-110 active:scale-95 transition duration-300" onclick="navigateTo('contact')">
+<i class="fa-solid fa-truck-medical text-xl group-hover:rotate-6 transition duration-300"></i>
+<span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-400"></span>
+</span>
+<span class="absolute right-16 bg-[#07111D] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg border border-brand-cyan/40 shadow-xl opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap">
+      اعزام فوری امدادگر باتری (تست دینام و استارت)
+    </span>
+</button>
+</aside>
+<!-- MAIN CONTENT AREA -->
+<main class="flex-grow" style="width: 100%; min-height: 100vh; height: auto; position: relative; overflow: visible;">
+<!-- ================================================================= -->
+<!-- 1. PAGE: HOMEPAGE (CINEMATIC AUTOMOTIVE HERO & SHOWROOM) -->
+<!-- ================================================================= -->
+<section class="page-section active" id="page-home">
+<!-- CINEMATIC HERO SECTION WITH PHOTOREALISTIC PERFORMANCE CAR -->
+<div class="relative bg-[#000a14] border-b border-white/10 overflow-hidden min-h-[700px] flex flex-col justify-between select-none" id="cinematic-hero-experience"><style id="hero-automotive-animations">  @keyframes cameraBreathe {
+    0% { transform: scale(1) translateY(0px); }
+    50% { transform: scale(1.035) translateY(-5px); }
+    100% { transform: scale(1) translateY(0px); }
+  }
+  @keyframes laserBloomActive {
+    0% { opacity: 0.35; filter: blur(36px) drop-shadow(0 0 10px rgba(0, 210, 248, 0.4)); }
+    50% { opacity: 0.95; filter: blur(48px) drop-shadow(0 0 45px rgba(0, 210, 248, 0.95)) drop-shadow(0 0 60px rgba(212, 175, 55, 0.5)); }
+    100% { opacity: 0.45; filter: blur(36px) drop-shadow(0 0 15px rgba(0, 210, 248, 0.4)); }
+  }
+  @keyframes causticLightSweep {
+    0% { transform: translateX(-120%) skewX(-25deg); opacity: 0; }
+    20% { opacity: 0.7; }
+    60% { opacity: 0.85; }
+    100% { transform: translateX(240%) skewX(-25deg); opacity: 0; }
+  }
+  @keyframes goldGlowPulse {
+    0%, 100% { box-shadow: 0 0 15px rgba(0, 210, 248, 0.2), inset 0 0 10px rgba(212, 175, 55, 0.1); }
+    50% { box-shadow: 0 0 30px rgba(0, 210, 248, 0.45), inset 0 0 20px rgba(212, 175, 55, 0.25); }
+  }
+  .camera-breathe {
+    animation: cameraBreathe 9s ease-in-out infinite alternate;
+  }
+  .laser-bloom-active {
+    animation: laserBloomActive 3.6s ease-in-out infinite alternate !important;
+    opacity: 0.85 !important;
+  }
+  .caustic-light-sweep {
+    animation: causticLightSweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .glass-card {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease !important;
+  }
+  .glass-card:hover, .glass-card-hover:hover {
+    transform: translateY(-6px) scale(1.01) !important;
+    border-color: rgba(212, 175, 55, 0.6) !important;
+    box-shadow: 0 16px 36px -8px rgba(0, 210, 248, 0.35), 0 0 22px rgba(212, 175, 55, 0.3) !important;
+  }
+  .radar-pulse {
+    animation: radarPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+  }
+  .reveal-item {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal-item.revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }</style>
+<!-- Background Volumetric Atmospheric Light & Grid -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+<div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-brand-cyan/10 rounded-full blur-[120px] transition-opacity duration-1000" id="scene-volumetric-haze"></div>
+<div class="absolute bottom-0 left-0 right-0 h-[320px] bg-gradient-to-t from-[#020d18] via-[#07111D]/80 to-transparent"></div>
+<div class="absolute inset-0 bg-[radial-gradient(#00D2F8_1px,transparent_1px)] [background-size:32px_32px] opacity-10"></div>
+<!-- Ground Polished Wet Studio Floor Reflection Line -->
+<div class="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-brand-cyan/40 to-transparent"></div>
+</div>
+<!-- Top Cinematic Director & Sequence Control Bar -->
+<header class="relative z-30 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 border-b border-white/5 bg-[#000a14]/60 backdrop-blur-md">
+<div class="flex items-center gap-2">
+<span class="flex h-2 w-2 relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-brand-cyan"></span>
+</span>
+<span class="text-[11px] font-bold text-white tracking-wider font-spec uppercase">ATA CINEMATIC REEL //</span>
+<span class="text-[11px] text-brand-cyan font-medium" id="active-scene-title">صحنه ۱: تاریکی و سکوت استودیو</span>
+</div>
+<!-- 5-Scene Visual Timeline Indicators (Clickable) -->
+<div class="hidden md:flex items-center gap-1.5 bg-black/40 p-1 rounded-full border border-white/10">
+<button class="px-2.5 py-0.5 rounded-full text-[10px] font-spec transition duration-200 bg-brand-cyan text-brand-navy font-bold" id="scene-pill-1" onclick="jumpToScene(1)" title="صحنه ۱: تاریکی استودیو">۰۱. تاریکی</button>
+<button class="px-2.5 py-0.5 rounded-full text-[10px] font-spec transition duration-200 text-brand-steel hover:text-white" id="scene-pill-2" onclick="jumpToScene(2)" title="صحنه ۲: احتراق چراغ‌ها">۰۲. احتراق</button>
+<button class="px-2.5 py-0.5 rounded-full text-[10px] font-spec transition duration-200 text-brand-steel hover:text-white" id="scene-pill-3" onclick="jumpToScene(3)" title="صحنه ۳: نمایش خودرو">۰۳. رونمایی خودرو</button>
+<button class="px-2.5 py-0.5 rounded-full text-[10px] font-spec transition duration-200 text-brand-steel hover:text-white" id="scene-pill-4" onclick="jumpToScene(4)" title="صحنه ۴: نشان آتا">۰۴. نشان تجاری</button>
+<button class="px-2.5 py-0.5 rounded-full text-[10px] font-spec transition duration-200 text-brand-steel hover:text-white" id="scene-pill-5" onclick="jumpToScene(5)" title="صحنه ۵: ورود به پرتال">۰۵. ورود به پرتال</button>
+</div>
+<!-- Director Controls: Sound & Skip -->
+<div class="flex items-center gap-2">
+<button class="px-3 py-1 rounded-full bg-brand-graphite/60 border border-white/15 text-brand-steel hover:text-white text-xs flex items-center gap-1.5 transition active:scale-95" id="hero-sound-btn" onclick="toggleHeroAudio()">
+<i class="fa-solid fa-volume-xmark text-brand-cyan" id="hero-sound-icon"></i>
+<span class="text-[11px]" id="hero-sound-label">بی‌صدا (پیش‌فرض)</span>
+</button>
+<button class="px-3 py-1 rounded-full bg-brand-graphite/60 border border-white/15 text-brand-steel hover:text-white text-xs flex items-center gap-1.5 transition active:scale-95" onclick="replayFullFilm()" title="پخش مجدد فیلم commercial">
+<i class="fa-solid fa-rotate-right text-brand-cyan"></i>
+<span class="text-[11px]">پخش مجدد</span>
+</button>
+<button class="shimmer-btn px-3 py-1 rounded-full bg-brand-cyan/20 border border-brand-cyan/50 text-brand-cyan hover:bg-brand-cyan hover:text-brand-navy text-xs font-bold transition active:scale-95" onclick="jumpToScene(5)">
+<span>رد کردن مقدمه (Skip)</span>
+</button>
+</div>
+</header>
+<!-- Main Cinematic Stage Area -->
+<div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-grow flex flex-col justify-center w-full">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center min-h-[460px]">
+<!-- Left/Side Content (Handoff Narrative, Typography & Badges in Scene 5) -->
+<div class="lg:col-span-6 space-y-6 text-right transition-all duration-700 opacity-100 transform translate-y-0" id="hero-editorial-panel">
+<!-- Cinematic Sub-Header Tag -->
+<div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-cyan/10 border border-brand-cyan/30 text-brand-cyan text-xs font-semibold shadow-[0_0_15px_rgba(0,210,248,0.2)]">
+<span class="w-1.5 h-1.5 rounded-full bg-brand-cyan animate-pulse"></span>
+<span>ATA BATTERY • AUTOMOTIVE ENERGY ENGINEERING</span>
+</div>
+<!-- Official Headline Revealed in Grand Typography -->
+<h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight text-white transition-opacity duration-700" id="hero-film-headline">
+          انرژی هوشمند و پایدار؛<br/>
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan via-[#64dfdf] to-white">مهندسی نوین باتری خودرو</span><br/>
+          در قلب مدرن‌ترین پیشرانه‌ها
+        </h1>
+<!-- Narrative Body Copy -->
+<p class="text-brand-steel text-sm sm:text-base leading-relaxed max-w-xl transition-opacity duration-700" id="hero-film-description">
+          تأمین رسمی و تخصصی باتری‌های پیشرفته استارت-استاپ AGM، پلتفرم‌های کلسیم‌سیلور و سنگین صنعتی با اتکا به شبکه گسترده نمایندگی‌ها و تست دقیق سیستم برق خودرو در محل.
+        </p>
+<!-- Transparent Factory/Technical Badges -->
+<div class="grid grid-cols-3 gap-3 pt-2" id="hero-film-badges"><div class="glass-card rounded-xl p-3 text-center border border-amber-500/30 hover:border-brand-gold transition duration-300 bg-[#030c16]/80"><div class="text-[11px] text-brand-steel">فناوری صفحات</div><div class="text-sm font-bold font-spec text-brand-gold mt-1">AGM &amp; Silver-Ca</div><div class="text-[10px] text-amber-400 mt-0.5">پایداری دشارژ عمیق</div></div><div class="glass-card rounded-xl p-3 text-center border border-white/10 hover:border-brand-cyan/50 transition duration-300 bg-[#030c16]/80"><div class="text-[11px] text-brand-steel">استعلام قیمت روز</div><div class="text-sm font-bold text-white mt-1">نرخ رسمی کارخانه</div><div class="text-[10px] text-brand-cyan mt-0.5">با احتساب داغی</div></div><div class="glass-card rounded-xl p-3 text-center border border-amber-500/30 hover:border-brand-gold transition duration-300 bg-[#030c16]/80"><div class="text-[11px] text-brand-steel">پوشش گارانتی</div><div class="text-sm font-bold text-brand-gold mt-1 flex items-center justify-center gap-1"><i class="fa-solid fa-crown text-xs text-amber-400"></i>ضمانت طلایی</div><div class="text-[10px] text-brand-steel mt-0.5">ثبت یکتا در سامانه</div></div></div>
+<!-- Core CTAs -->
+<div class="flex flex-wrap items-center gap-3.5 pt-4" id="hero-film-actions">
+<button class="shimmer-btn px-6 py-3.5 rounded-xl bg-gradient-to-r from-brand-cyan to-[#00b4d8] text-brand-navy font-bold text-sm hover:shadow-[0_0_25px_rgba(0,210,248,0.5)] active:scale-95 transition duration-300 flex items-center gap-2" onclick="navigateTo('finder')">
+<i class="fa-solid fa-car"></i>
+<span>ورود به انتخابگر هوشمند باتری</span>
+</button>
+<button class="px-5 py-3.5 rounded-xl bg-brand-graphite/60 border border-white/15 text-white text-sm hover:border-brand-cyan/60 hover:bg-brand-graphite transition duration-300 flex items-center gap-2 active:scale-95" onclick="navigateTo('calculator')">
+<i class="fa-solid fa-calculator text-brand-cyan"></i>
+<span>محاسبه ارزش باتری فرسوده (داغی)</span>
+</button>
+</div>
+</div>
+<!-- Right/Vehicle & Brand Reveal Showcase Stage (Cols 7-12) -->
+<div class="lg:col-span-6 relative flex flex-col items-center justify-center">
+<!-- Studio Stage Frame -->
+<div class="relative w-full rounded-2xl overflow-hidden border border-brand-cyan/35 bg-[#000814] shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_35px_rgba(0,210,248,0.2)] group min-h-[380px] sm:min-h-[420px] flex items-center justify-center" id="film-stage-box">
+<!-- Layer A: Darkness Silhouette & Ambient Atmospheric Shadow -->
+<div class="absolute inset-0 bg-black/60 z-10 transition-opacity duration-1000 pointer-events-none" id="stage-shadow-overlay"></div>
+<!-- Layer B: Laser LED Headlight Beams & Volumetric Bloom -->
+<div class="absolute top-1/2 left-1/4 -translate-y-1/2 w-[340px] h-[180px] bg-gradient-to-r from-brand-cyan/50 via-brand-cyan/20 to-transparent blur-3xl z-20 pointer-events-none opacity-0 transition-opacity duration-700 mix-blend-screen laser-bloom-active" id="stage-laser-beams"></div>
+<div class="absolute top-1/2 right-1/4 -translate-y-1/2 w-[280px] h-[140px] bg-gradient-to-l from-brand-cyan/40 to-transparent blur-2xl z-20 pointer-events-none opacity-0 transition-opacity duration-700 mix-blend-screen laser-bloom-active" id="stage-laser-bloom-right"></div>
+<!-- Layer C: Luxury Black Sports Coupe Three-Quarter Perspective -->
+<div class="relative w-full h-full flex items-center justify-center overflow-hidden p-2 transition-transform duration-1000 camera-breathe" id="stage-vehicle-viewport">
+<img alt="کوپه عملکرد بالا در استودیوی تاریک آتا باتری" class="w-full h-full object-cover rounded-xl transition-all duration-1000 brightness-95 contrast-105 cinematic-camera" id="stage-car-main" src="https://lh3.googleusercontent.com/aida/ALJJyrCffmnmdhx1q94xn5MuXpdgxhxdSxzx1a3jbD7wUJPVr08PozJq4xOJdm9xrK_WEaI9eApNQdSHQXCsuAdtVmaAchPpt4eYTO_2JX1GeDqjJMI0hqRf4zK9n664Gp0weI5Z5OLbKQPdrOthIQrTos8H-HCk4dK58Cs8XD2RnfDXXjVpXLxuHhWixbVL6lXlFpvSaZLTSELR0ArYVQj8ExMd-d2mHMBX5vsfoPG2XIsqOA"/>
+</div>
+<!-- Layer D: Wet Polished Floor Cyan Ground Reflections -->
+<div class="absolute bottom-0 left-0 right-0 h-36 pointer-events-none mix-blend-screen z-15 overflow-hidden" id="stage-floor-reflection">
+<div class="absolute inset-0 bg-gradient-to-t from-brand-cyan/35 via-brand-cyan/15 to-transparent"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-brand-gold/20 to-transparent opacity-75"></div>
+<div class="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#00D2F8]/40 to-transparent caustic-animated caustic-light-sweep" id="stage-caustic-layer"></div>
+<div class="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-brand-gold to-transparent opacity-80"></div>
+</div>
+<!-- Layer E: Brand Reveal Badge / Pristine ATA Battery Logo Overlay in Scene 4 -->
+<div class="absolute inset-0 z-25 flex items-center justify-center bg-[#07111D]/80 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-700 transform scale-95" id="stage-brand-reveal-modal">
+<div class="relative p-6 sm:p-8 rounded-2xl bg-white/95 border border-white/20 shadow-[0_0_50px_rgba(0,210,248,0.6)] text-center flex flex-col items-center max-w-sm mx-4">
+<div class="absolute -top-3 px-3 py-0.5 rounded-full bg-brand-navy text-brand-cyan text-[10px] font-spec font-bold border border-brand-cyan/40 uppercase tracking-widest">
+                OFFICIAL TRADEMARK
+              </div>
+<img alt="آتا باتری - ATA Battery Official Logo" class="h-14 sm:h-16 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC7siYP_r44bdo4cgx94luOEPYmZKuVNMICUX4M3RaoJuLzYld1vP8degC197SfMpNam7ywdQJgTD3FWQaJ8nMI8usTbOH-rrk5ki0xmElIrfOO0pO7WwNIfSrbu6pT0pYgiDuLzfYvkxXiw0ta23P4EzdcHSlvR66pk7h79IUNsHRliVdp0e4RNN4jnzc4h-By4A4sH-ZORE4bbLcyptZDgyms14eX2FcRkS40L4wN44FE4UQvLy3odg"/>
+<div class="mt-3 pt-3 border-t border-brand-graphite/20 w-full flex items-center justify-between text-xs text-brand-navy font-bold">
+<span>سامانه جامع مهندسی باتری خودرو</span>
+<span class="font-spec text-brand-cyan">12V AGM</span>
+</div>
+</div>
+</div>
+<!-- Layer F: Live HUD Telemetry Overlay -->
+<div class="absolute bottom-3 right-3 left-3 flex justify-between items-center p-2.5 sm:p-3 rounded-xl bg-[#07111D]/85 backdrop-blur-md border border-white/10 text-xs z-20">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-brand-cyan animate-ping"></span>
+<span class="text-white font-medium text-[11px] sm:text-xs" id="stage-telemetry-status">موقعیت: استودیوی پایش و تست برخط</span>
+</div>
+<div class="font-spec text-brand-gold font-bold text-xs tracking-wider flex items-center gap-1.5" id="stage-telemetry-tag"><span class="w-1.5 h-1.5 rounded-full bg-brand-gold"></span>12V COLD-CRANK READY</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Scene Progress Ticker & Quick Description Bar -->
+<div class="relative z-20 bg-[#000d1a]/80 border-t border-white/5 py-2 px-4 sm:px-8">
+<div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-[11px] text-brand-steel gap-2">
+<div class="flex items-center gap-3">
+<span class="text-brand-cyan font-spec font-bold">5-SCENE DIRECTOR SEQUENCE</span>
+<span class="hidden sm:inline text-white/20">|</span>
+<span id="scene-narrative-summary">صحنه ۵: هماهنگی کامل اجزا و دسترسی به کلیه امکانات سامانه</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-emerald-400 flex items-center gap-1">
+<i class="fa-solid fa-circle-check text-[10px]"></i>
+<span>تطبیق استانداردهای کارخانه‌ای DIN</span>
+</span>
+<span class="font-spec text-white/60">v2025.1</span>
+</div>
+</div>
+</div>
+</div>
+<!-- QUICK CALLOUT: ACCURATE BRAND ARCHITECTURE REVEAL -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+<div class="text-center max-w-3xl mx-auto mb-12">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase mb-2">CORPORATE HIERARCHY &amp; QUALITY ASSURANCE</div>
+<h2 class="text-2xl sm:text-3xl font-bold text-white">معماری هلدینگی و اصالت برندهای همکار</h2>
+<p class="text-brand-steel text-xs sm:text-sm mt-2">
+          شرکت آتا باتری محصولات معتبر را تحت ساختار شفاف حقوقی و کارخانه‌ای عرضه می‌کند:
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Pillar 1: Ghalb Sanat Jahan & ZIMA -->
+<div class="glass-card glass-card-hover rounded-2xl p-6 border border-white/10 hover:border-brand-cyan/40">
+<div class="flex items-start justify-between mb-4">
+<span class="px-3 py-1 rounded bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold">
+              هلدینگ تولیدی: قلب صنعت جهان
+            </span>
+<span class="text-xs text-brand-steel font-spec">SUB-BRAND TIER</span>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-car-battery text-brand-cyan"></i>
+              باتری زیما (ZIMA)
+            </h3>
+<p class="text-xs text-brand-steel leading-relaxed">
+              برند تخصصی «زیما» تحت مالکیت و خطوط تولید پیشرفته شرکت <strong>«قلب صنعت جهان»</strong> با فناوری صفحات کلسیم-نقره توسعه یافته است و به عنوان برند ممتاز خودروهای سواری عرضه می‌شود.
+            </p>
+</div>
+<div class="mt-4 pt-4 border-t border-white/5 flex justify-between items-center">
+<span class="text-xs text-white/80">رده: ۵۰ تا ۷۴ آمپرساعت سواری</span>
+<button class="text-xs text-brand-cyan font-bold hover:underline flex items-center gap-1" onclick="navigateTo('brands')">
+<span>اطلاعات تکمیلی برند</span>
+<i class="fa-solid fa-angle-left"></i>
+</button>
+</div>
+</div>
+<!-- Pillar 2: Pasargad Sanat & DIACO -->
+<div class="glass-card glass-card-hover rounded-2xl p-6 border border-white/10 hover:border-brand-cyan/40">
+<div class="flex items-start justify-between mb-4">
+<span class="px-3 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
+              برند مادر: پاسارگاد صنعت
+            </span>
+<span class="text-xs text-brand-steel font-spec">COMMERCIAL SUB-BRAND</span>
+</div>
+<div class="space-y-2">
+<h3 class="text-xl font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-truck-moving text-amber-400"></i>
+              باتری دیاکو (DIACO)
+            </h3>
+<p class="text-xs text-brand-steel leading-relaxed">
+              محصولات سنگین و تجاری «دیاکو» زیرمجموعه کارخانه شناخته‌شده <strong>«پاسارگاد صنعت»</strong> هستند که برای کاربری‌های سنگین، ماشین‌آلات باری و ناوگان تجاری با مقاومت در برابر لرزش شدید طراحی شده‌اند.
+            </p>
+</div>
+<div class="mt-4 pt-4 border-t border-white/5 flex justify-between items-center">
+<span class="text-xs text-white/80">رده: ۹۰ تا ۲۲۰ آمپرساعت تجاری</span>
+<button class="text-xs text-brand-cyan font-bold hover:underline flex items-center gap-1" onclick="navigateTo('brands')">
+<span>اطلاعات تکمیلی برند</span>
+<i class="fa-solid fa-angle-left"></i>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- DIRECT ACTION BAR: SELECTOR OR CALCULATOR -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+<div class="glass-card rounded-2xl p-8 border border-brand-cyan/40 bg-gradient-to-r from-[#031527] to-[#07111D] shadow-[0_10px_35px_-10px_rgba(0,210,248,0.25)]">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+<div class="md:col-span-8 space-y-2">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase">QUICK ACCESS WORKFLOW</div>
+<h3 class="text-xl sm:text-2xl font-bold text-white">تطبیق فوری باتری با مشخصات فنی خودروی شما</h3>
+<p class="text-xs sm:text-sm text-brand-steel">
+              تنها در ۵ گام سازنده‌ی خودرو، مدل، تریم و سال ساخت را مشخص کنید تا باتری استاندارد با ابعاد قالب DIN و جریان استارت دقیق معرفی گردد.
+            </p>
+</div>
+<div class="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 justify-center">
+<button class="shimmer-btn px-6 py-3 rounded-xl bg-gradient-to-r from-brand-gold via-amber-400 to-brand-gold text-brand-navy font-bold text-xs hover:shadow-[0_0_20px_rgba(212,175,55,0.45)] transition active:scale-95 duration-300 text-center border border-amber-400/40" onclick="navigateTo('finder')">شروع انتخابگر ۵ مرحله‌ای</button>
+<button class="px-6 py-3 rounded-xl bg-brand-graphite/80 border border-white/15 text-white font-bold text-xs hover:border-brand-cyan transition active:scale-95 text-center" onclick="navigateTo('calculator')">
+              محاسبه ارزش ریالی داغی
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 2. PAGE: 5-STEP SMART BATTERY FINDER (سامانه هوشمند انتخاب باتری خودرو) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-finder">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Section Breadcrumb & Header -->
+<div class="pb-6 border-b border-white/10 mb-8">
+<div class="flex items-center gap-2 text-xs text-brand-steel mb-2">
+<a class="hover:text-brand-cyan transition cursor-pointer" onclick="navigateTo('home')">خانه</a>
+<span>/</span>
+<span class="text-brand-cyan font-medium">سامانه هوشمند تطبیق باتری خودرو</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-white">سامانه هوشمند انتخاب باتری خودرو (۵ مرحله‌ای)</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-1">
+          بررسی دقیق استاندارد قالب ابعادی (DIN L2 / L3)، قطب مثبت/منفی و جریان استارت سرد (CCA)
+        </p>
+</div>
+<!-- Step Indicator Bar -->
+<div class="grid grid-cols-5 gap-2 max-w-4xl mx-auto mb-8 text-center text-xs">
+<div class="p-2.5 rounded-lg bg-brand-cyan/20 border border-brand-cyan text-brand-cyan font-bold transition" id="step-ind-1">
+<span class="font-spec">۱.</span> سازنده خودرو
+        </div>
+<div class="p-2.5 rounded-lg bg-brand-graphite/40 border border-white/10 text-brand-steel font-medium transition" id="step-ind-2">
+<span class="font-spec">۲.</span> مدل خودرو
+        </div>
+<div class="p-2.5 rounded-lg bg-brand-graphite/40 border border-white/10 text-brand-steel font-medium transition" id="step-ind-3">
+<span class="font-spec">۳.</span> سال ساخت
+        </div>
+<div class="p-2.5 rounded-lg bg-brand-graphite/40 border border-white/10 text-brand-steel font-medium transition" id="step-ind-4">
+<span class="font-spec">۴.</span> پیشرانه / تریم
+        </div>
+<div class="p-2.5 rounded-lg bg-brand-graphite/40 border border-white/10 text-brand-steel font-medium transition" id="step-ind-5">
+<span class="font-spec">۵.</span> نتایج تطبیق
+        </div>
+</div>
+<!-- Interactive Form Container -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-brand-cyan/35 max-w-4xl mx-auto space-y-6">
+<!-- STEP 1: Manufacturer -->
+<div class="space-y-3" id="finder-step-1">
+<label class="block text-xs font-bold text-white">مرحله ۱: شرکت خودروساز را انتخاب نمایید</label>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-brand-cyan text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('پژو / ایران خودرو', this)">
+<i class="fa-solid fa-car-side block mb-1 text-brand-cyan text-base"></i>
+              پژو / ایران خودرو
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('سایپا', this)">
+<i class="fa-solid fa-car block mb-1 text-brand-cyan text-base"></i>
+              سایپا (شاهین / کوییک)
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('رنو', this)">
+<i class="fa-solid fa-certificate block mb-1 text-brand-cyan text-base"></i>
+              رنو (تندر / مگان / تالیسمان)
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('هیوندای / کیا', this)">
+<i class="fa-solid fa-gauge block mb-1 text-brand-cyan text-base"></i>
+              هیوندای / کیا
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('تویوتا / لکسوس', this)">
+<i class="fa-solid fa-shield-cat block mb-1 text-brand-cyan text-base"></i>
+              تویوتا / لکسوس
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('مرسدس بنز / بی‌ام‌و', this)">
+<i class="fa-solid fa-crown block mb-1 text-brand-cyan text-base"></i>
+              مرسدس بنز / بی‌ام‌و
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('چری / فونیکس', this)">
+<i class="fa-solid fa-bolt-lightning block mb-1 text-brand-cyan text-base"></i>
+              مدیران خودرو (چری/فونیکس)
+            </button>
+<button class="maker-btn p-3 rounded-xl bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white text-xs font-bold hover:border-brand-cyan transition text-center" onclick="selectMaker('سایر خودروها (بررسی کارشناس)', this)">
+<i class="fa-solid fa-question block mb-1 text-brand-cyan text-base"></i>
+              سایر خودروها
+            </button>
+</div>
+</div>
+<!-- STEP 2: Model -->
+<div class="space-y-3 pt-4 border-t border-white/10" id="finder-step-2">
+<label class="block text-xs font-bold text-white">مرحله ۲: مدل خودرو</label>
+<select class="w-full bg-[#030c16] border border-white/20 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-brand-cyan transition" id="finder-model-select" onchange="updateStepProgress(2)">
+<option value="207">پژو ۲۰۷i (دنده‌ای / اتوماتیک TU5)</option>
+<option value="206">پژو ۲۰۶ تیپ ۲ و ۵</option>
+<option value="pars">پژو پارس / ELX / TU5</option>
+<option value="tara">تارا (MT / AT - دنده‌ای و اتوماتیک)</option>
+<option value="dena">دنا پلاس توربو شارژ اتوماتیک</option>
+<option value="other">مدل دیگری مد نظر است</option>
+</select>
+</div>
+<!-- STEP 3: Production Year -->
+<div class="space-y-3 pt-4 border-t border-white/10" id="finder-step-3">
+<label class="block text-xs font-bold text-white">مرحله ۳: سال ساخت</label>
+<div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-brand-cyan text-brand-cyan font-spec text-xs font-bold" onclick="selectYear('1403 - 1401', this)">1401 - 1403</button>
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white font-spec text-xs font-bold" onclick="selectYear('1398 - 1400', this)">1398 - 1400</button>
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white font-spec text-xs font-bold" onclick="selectYear('1395 - 1397', this)">1395 - 1397</button>
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white font-spec text-xs font-bold" onclick="selectYear('1390 - 1394', this)">1390 - 1394</button>
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white font-spec text-xs font-bold" onclick="selectYear('2020 - 2024', this)">2020 - 2024</button>
+<button class="year-btn py-2 rounded-lg bg-brand-graphite/60 border border-white/10 text-brand-steel hover:text-white font-spec text-xs font-bold" onclick="selectYear('قبل از ۱۳۹۰', this)">قبل از ۱۳۹۰</button>
+</div>
+</div>
+<!-- STEP 4: Engine / Trim & Electrical Load -->
+<div class="space-y-3 pt-4 border-t border-white/10" id="finder-step-4">
+<label class="block text-xs font-bold text-white">مرحله ۴: نوع پیشرانه یا مصرف ادوات برقی اضافی</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+<label class="flex items-center gap-2 p-3 rounded-xl bg-brand-graphite/40 border border-brand-cyan cursor-pointer">
+<input checked="" class="text-brand-cyan focus:ring-0" name="engine_load" onchange="runCompatibilityCheck()" type="radio"/>
+<div>
+<div class="font-bold text-white">استاندارد کارخانه‌ای</div>
+<div class="text-[11px] text-brand-steel">بدون سیستم صوتی سنگین یا زنون اضافی</div>
+</div>
+</label>
+<label class="flex items-center gap-2 p-3 rounded-xl bg-brand-graphite/40 border border-white/10 hover:border-brand-cyan/50 cursor-pointer">
+<input class="text-brand-cyan focus:ring-0" name="engine_load" onchange="runCompatibilityCheck()" type="radio"/>
+<div>
+<div class="font-bold text-white">سیستم صوتی / مصرف مازاد</div>
+<div class="text-[11px] text-brand-steel">پیشنهاد ارتقای ظرفیت به ۶۰ یا ۶۶ آمپر</div>
+</div>
+</label>
+<label class="flex items-center gap-2 p-3 rounded-xl bg-brand-graphite/40 border border-white/10 hover:border-brand-cyan/50 cursor-pointer">
+<input class="text-brand-cyan focus:ring-0" name="engine_load" onchange="runCompatibilityCheck()" type="radio"/>
+<div>
+<div class="font-bold text-white">مجهز به سیستم استارت-استاپ</div>
+<div class="text-[11px] text-brand-cyan">الزام استفاده از باتری AGM یا EFB</div>
+</div>
+</label>
+</div>
+</div>
+<!-- STEP 5: Compatibility Result Container -->
+<div class="pt-6 border-t border-white/15" id="finder-step-5">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-base font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-circle-check text-emerald-400"></i>
+              نتایج باتری‌های سازگار تاییدشده
+            </h3>
+<span class="text-xs text-brand-steel font-spec">استاندارد قالب: DIN L2 / L3 (قطب راست)</span>
+</div>
+<!-- Matching Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="finder-results-cards">
+<!-- Result 1: ZIMA by Ghalb Sanat Jahan -->
+<div class="glass-card rounded-xl p-5 border border-brand-cyan/40 bg-[#031322] space-y-3">
+<div class="flex justify-between items-start">
+<span class="px-2.5 py-0.5 rounded bg-blue-500/15 text-blue-400 text-[10px] font-bold">
+                  تولید شرکت قلب صنعت جهان
+                </span>
+<span class="text-emerald-400 text-xs font-bold flex items-center gap-1">
+<i class="fa-solid fa-check"></i> تطبیق ۱۰۰٪ قالب
+                </span>
+</div>
+<div>
+<h4 class="text-base font-bold text-white">باتری زیما (ZIMA) ۶۰ آمپر کلسیم-سیلور</h4>
+<p class="text-xs text-brand-steel mt-0.5">زیرمجموعه رسمی قلب صنعت جهان • قالب فابریک پژو ۲۰۷ و تارا</p>
+</div>
+<div class="grid grid-cols-3 gap-2 text-center text-xs py-2 bg-black/20 rounded-lg">
+<div>
+<span class="text-brand-steel text-[10px] block">ظرفیت</span>
+<span class="font-spec font-bold text-white">60 Ah</span>
+</div>
+<div>
+<span class="text-brand-steel text-[10px] block">جهت قطب</span>
+<span class="font-spec font-bold text-brand-cyan">راست [R]</span>
+</div>
+<div>
+<span class="text-brand-steel text-[10px] block">فناوری</span>
+<span class="text-white text-[11px]">کلسیم‌سیلور</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-white/10">
+<div class="text-xs">
+<span class="text-brand-steel block text-[10px]">بهای روز با تحویل داغی:</span>
+<span class="font-spec font-bold text-brand-cyan">نیازمند استعلام رسمی</span>
+</div>
+<button class="shimmer-btn px-4 py-2 rounded-lg bg-brand-cyan text-brand-navy font-bold text-xs active:scale-95" onclick="navigateTo('calculator')">
+                  استعلام و محاسبه داغی
+                </button>
+</div>
+</div>
+<!-- Result 2: Pasargad Sanat -->
+<div class="glass-card rounded-xl p-5 border border-white/10 bg-[#031322] space-y-3">
+<div class="flex justify-between items-start">
+<span class="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">
+                  محصول کارخانه پاسارگاد صنعت
+                </span>
+<span class="text-emerald-400 text-xs font-bold flex items-center gap-1">
+<i class="fa-solid fa-check"></i> تطبیق تاییدشده
+                </span>
+</div>
+<div>
+<h4 class="text-base font-bold text-white">باتری پاسارگاد ۶۶ آمپر سیلد کلسیمی</h4>
+<p class="text-xs text-brand-steel mt-0.5">پلتفرم مادر برند دیاکو • مناسب خودروهای پرتردد داخلی</p>
+</div>
+<div class="grid grid-cols-3 gap-2 text-center text-xs py-2 bg-black/20 rounded-lg">
+<div>
+<span class="text-brand-steel text-[10px] block">ظرفیت</span>
+<span class="font-spec font-bold text-white">66 Ah</span>
+</div>
+<div>
+<span class="text-brand-steel text-[10px] block">جهت قطب</span>
+<span class="font-spec font-bold text-brand-cyan">راست [R]</span>
+</div>
+<div>
+<span class="text-brand-steel text-[10px] block">فناوری</span>
+<span class="text-white text-[11px]">سیلد بدون نگهداری</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-white/10">
+<div class="text-xs">
+<span class="text-brand-steel block text-[10px]">بهای روز با تحویل داغی:</span>
+<span class="font-spec font-bold text-white">نیازمند استعلام رسمی</span>
+</div>
+<button class="shimmer-btn px-4 py-2 rounded-lg bg-brand-cyan text-brand-navy font-bold text-xs active:scale-95" onclick="navigateTo('calculator')">
+                  استعلام و محاسبه داغی
+                </button>
+</div>
+</div>
+</div>
+<!-- Fallback Unconfirmed Match Callout -->
+<div class="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+<div class="flex items-center gap-3">
+<i class="fa-solid fa-triangle-exclamation text-amber-400 text-lg"></i>
+<div>
+<span class="font-bold text-white block">خودروی شما در لیست نیست یا تجهیزات برقی سفارشی دارید؟</span>
+<span class="text-brand-steel">برای تأیید سازگاری دقیق قالب ابعادی و آمپراژ دینام، نیازمند بررسی کارشناس هستید.</span>
+</div>
+</div>
+<a class="px-4 py-2 rounded-lg bg-amber-400 text-brand-navy font-bold text-xs whitespace-nowrap active:scale-95 transition" href="tel:02188880000">
+<i class="fa-solid fa-phone ml-1"></i> تماس با کارشناس فنی
+            </a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 3. PAGE: PRICE INQUIRY & SCRAP BATTERY VALUATION (محاسبه ارزش داغی) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-calculator">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Section Header -->
+<div class="pb-6 border-b border-white/10 mb-8">
+<div class="flex items-center gap-2 text-xs text-brand-steel mb-2">
+<a class="hover:text-brand-cyan transition cursor-pointer" onclick="navigateTo('home')">خانه</a>
+<span>/</span>
+<span class="text-brand-cyan font-medium">استعلام شفاف قیمت و فرمول ارزش داغی</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-white">سامانه استعلام رسمی قیمت و محاسبه ارزش باتری فرسوده (داغی)</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-1">
+          محاسبه شفاف بر مبنای نرخ مصوب آمپراژ اسقاط و امکان ثبت درخواست استعلام فوری بدون حدس و ارقام غیرموثق
+        </p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- Interactive Inputs Module (Cols 1-7) -->
+<div class="lg:col-span-7 space-y-6">
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-brand-cyan/35 space-y-6">
+<h3 class="text-base font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-sliders text-brand-cyan"></i>
+              پارامترهای فنی انتخاب باتری و داغی
+            </h3>
+<!-- 1. Desired New Battery Capacity -->
+<div>
+<label class="block text-xs text-brand-steel mb-2">ظرفیت باتری نو درخواستی</label>
+<select class="w-full bg-[#030c16] border border-white/20 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-brand-cyan transition font-spec" id="calc-new-ah" onchange="recalculateValuation()">
+<option value="50">50 Ah (خودروهای سبک شهری)</option>
+<option value="55">55 Ah (پژو ۲۰۶، ۲۰۷، رانا)</option>
+<option selected="" value="60">60 Ah (تارا، دنا، شاهین، پژو)</option>
+<option value="66">66 Ah (سمند، پارس، خودروهای اداری)</option>
+<option value="74">74 Ah (سدان‌های نیمه‌سنگین، کراس‌اوورها)</option>
+<option value="90">90 Ah (خودروهای شاسی‌بلند دیزل / سنگین)</option>
+<option value="100">100 Ah (وانت و خودروهای تجاری دیاکو)</option>
+</select>
+</div>
+<!-- 2. Scrap Battery Toggle -->
+<div class="p-4 rounded-xl bg-brand-cyan/5 border border-brand-cyan/20 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<i class="fa-solid fa-recycle text-brand-cyan"></i>
+<div>
+<span class="text-xs font-bold text-white block">تحویل باتری کهنه (داغی) به تکنسین</span>
+<span class="text-[11px] text-brand-steel">ارزش بازیافت سرب از مبلغ نهایی کسر می‌گردد</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="calc-scrap-toggle" onchange="toggleScrapOptions()" type="checkbox"/>
+<div class="w-11 h-6 bg-brand-graphite peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-cyan"></div>
+</label>
+</div>
+<!-- Scrap Battery Ah Input -->
+<div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center" id="calc-scrap-detail">
+<div>
+<label class="block text-[11px] text-brand-steel mb-1">آمپراژ باتری کهنه شما:</label>
+<input class="w-full bg-[#030c16] border border-white/20 rounded-lg px-3 py-2 text-xs text-white font-spec focus:outline-none focus:border-brand-cyan" id="calc-scrap-ah" max="220" min="35" oninput="recalculateValuation()" type="number" value="60"/>
+</div>
+<div class="text-[11px] text-brand-steel">
+                  نرخ برآورد تقریبی اسقاط بر حسب آمپر سرب بازیافتی روز محاسبه می‌شود.
+                </div>
+</div>
+</div>
+<!-- Customer Callback & Official Quotation Form -->
+<div class="space-y-3 pt-2">
+<span class="text-xs font-bold text-white block">اطلاعات جهت ثبت رسمی استعلام و تماس فوری</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<input class="w-full bg-[#030c16] border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-brand-cyan transition" id="quote-name" placeholder="نام و نام خانوادگی" type="text"/>
+<input class="w-full bg-[#030c16] border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white font-spec focus:outline-none focus:border-brand-cyan transition" id="quote-phone" placeholder="شماره تماس (مثال: 09123456789)" type="text"/>
+</div>
+<button class="shimmer-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-cyan to-[#00b4d8] text-brand-navy font-bold text-xs active:scale-95 transition flex items-center justify-center gap-2" onclick="submitPriceInquiry()">
+<i class="fa-solid fa-paper-plane"></i>
+                ثبت استعلام رسمی و دریافت تماس کارشناس
+              </button>
+</div>
+</div>
+</div>
+<!-- Breakdown & Valuation Summary Card (Cols 8-12) -->
+<div class="lg:col-span-5 space-y-4">
+<div class="glass-card rounded-2xl p-6 border border-brand-cyan/40 space-y-4 bg-gradient-to-b from-[#031527] to-[#07111D] shadow-xl">
+<div class="flex items-center justify-between pb-3 border-b border-white/10">
+<span class="font-bold text-white text-sm">برآورد محاسباتی ارزش‌گذاری</span>
+<span class="text-xs text-brand-cyan font-spec">FORMULA v1.0</span>
+</div>
+<div class="space-y-3 text-xs text-brand-steel">
+<div class="flex justify-between items-center">
+<span>بهای باتری نو:</span>
+<span class="font-bold text-white" id="val-new-status">نیازمند استعلام رسمی کارخانه</span>
+</div>
+<div class="flex justify-between items-center text-emerald-400">
+<span class="flex items-center gap-1">
+<i class="fa-solid fa-arrow-down"></i>
+                  ارزش کسر تخمینی داغی (<span id="val-scrap-ah-label">60</span> Ah):
+                </span>
+<span class="font-spec font-bold" id="val-scrap-amount">کسر مستقیم در فاکتور</span>
+</div>
+<div class="flex justify-between items-center text-brand-cyan">
+<span>هزینه تست باتری و دینام در محل:</span>
+<span class="font-bold">رایگان در محدوده خدمات</span>
+</div>
+</div>
+<div class="pt-4 border-t border-white/10">
+<div class="text-[11px] text-brand-steel mb-1">وضعیت نهایی پرداخت:</div>
+<div class="text-lg font-bold text-brand-cyan flex items-center justify-between">
+<span>مبلغ نهایی:</span>
+<span class="text-sm font-normal text-white">پس از کسر دقیق داغی و استعلام تلفنی</span>
+</div>
+</div>
+<div class="p-3 rounded-xl bg-black/30 border border-white/10 text-[11px] text-brand-steel space-y-1">
+<div class="text-white font-bold flex items-center gap-1">
+<i class="fa-solid fa-circle-info text-brand-cyan"></i>
+                تعهد شفافیت داده‌ها:
+              </div>
+<p>
+                قیمت‌ها بر اساس آخرین ابلاغیه‌های کارخانه‌های مادر (قلب صنعت جهان، پاسارگاد صنعت و آتا) به‌روزرسانی می‌شوند تا هیچ‌گونه نرخ غیرواقعی به خریدار اعلام نگردد.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 4. PAGE: CATALOG & COMPARISON (کاتالوگ جامع محصولات) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-catalog">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Header -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center pb-6 border-b border-white/10 gap-4 mb-8">
+<div>
+<div class="flex items-center gap-2 text-xs text-brand-steel mb-2">
+<a class="hover:text-brand-cyan transition cursor-pointer" onclick="navigateTo('home')">خانه</a>
+<span>/</span>
+<span class="text-brand-cyan font-medium">کاتالوگ و ویترین محصولات تاییدشده</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-white">کاتالوگ و تجهیزات باتری</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-1">
+            دسترسی به محصولات تاییدشده هلدینگ قلب صنعت جهان (زیما)، پاسارگاد صنعت (دیاکو) و پرچمداران آتا کوانتوم
+          </p>
+</div>
+<!-- Filter Buttons -->
+<div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+<button class="px-3.5 py-1.5 rounded-lg bg-brand-cyan text-brand-navy font-bold shadow-md">همه محصولات</button>
+<button class="px-3.5 py-1.5 rounded-lg bg-brand-graphite/40 text-brand-steel hover:text-white border border-white/10 hover:border-brand-cyan/50 transition" onclick="filterCatalog('zima')">زیما (قلب صنعت جهان)</button>
+<button class="px-3.5 py-1.5 rounded-lg bg-brand-graphite/40 text-brand-steel hover:text-white border border-white/10 hover:border-brand-cyan/50 transition" onclick="filterCatalog('diaco')">دیاکو (پاسارگاد صنعت)</button>
+<button class="px-3.5 py-1.5 rounded-lg bg-brand-graphite/40 text-brand-steel hover:text-white border border-white/10 hover:border-brand-cyan/50 transition" onclick="filterCatalog('ata')">آتا کوانتوم AGM</button>
+</div>
+</div>
+<!-- Catalog Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Product 1: ZIMA by Ghalb Sanat Jahan -->
+<div class="glass-card glass-card-hover rounded-2xl p-6 border border-white/10 flex flex-col justify-between group">
+<div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2.5 py-0.5 rounded bg-blue-500/15 text-blue-400 font-bold font-spec text-[10px]">
+                قلب صنعت جهان • ZIMA
+              </span>
+<span class="text-emerald-400 text-xs"><i class="fa-solid fa-circle-check ml-1"></i>موجود در انبار</span>
+</div>
+<div class="h-44 rounded-xl bg-[#020d18] flex items-center justify-center p-4 mb-4 border border-white/5">
+<i class="fa-solid fa-car-battery text-6xl text-blue-400/70 group-hover:scale-105 transition duration-300"></i>
+</div>
+<h3 class="font-bold text-white text-base mb-1">باتری زیما (ZIMA) ۷۴ آمپر سیلور</h3>
+<p class="text-xs text-brand-steel mb-3">تحت هلدینگ قلب صنعت جهان • صفحات گسترش‌یافته کلسیم-نقره</p>
+<div class="text-[11px] text-brand-steel font-spec space-y-1">
+<div>ابعاد استاندارد: DIN L3 (قطب راست)</div>
+<div>مناسب: تارا، دنا پلاس، پژو ۲۰۷، سدان‌های مدرن</div>
+</div>
+</div>
+<div class="pt-4 border-t border-white/10 mt-4">
+<div class="flex justify-between items-baseline mb-3">
+<span class="text-xs text-brand-steel">بهای روز با تحویل داغی:</span>
+<span class="text-sm font-bold font-spec text-brand-cyan">نیازمند استعلام رسمی</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2 text-center rounded-lg bg-brand-graphite/60 border border-white/10 hover:border-brand-cyan/50 text-white text-xs font-semibold" onclick="navigateTo('calculator')">
+                استعلام قیمت
+              </button>
+<button class="shimmer-btn py-2 text-center rounded-lg bg-brand-cyan text-brand-navy hover:bg-[#00b4d8] text-xs font-bold" onclick="addToCart('باتری زیما ۷۴ آمپر (قلب صنعت جهان)')">
+                ثبت سفارش
+              </button>
+</div>
+</div>
+</div>
+<!-- Product 2: DIACO by Pasargad Sanat -->
+<div class="glass-card glass-card-hover rounded-2xl p-6 border border-white/10 flex flex-col justify-between group">
+<div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold font-spec text-[10px]">
+                پاسارگاد صنعت • DIACO
+              </span>
+<span class="text-amber-400 text-xs"><i class="fa-solid fa-truck-front ml-1"></i>تجاری و سنگین</span>
+</div>
+<div class="h-44 rounded-xl bg-[#020d18] flex items-center justify-center p-4 mb-4 border border-white/5">
+<i class="fa-solid fa-truck-moving text-6xl text-amber-400/70 group-hover:scale-105 transition duration-300"></i>
+</div>
+<h3 class="font-bold text-white text-base mb-1">باتری دیاکو (DIACO) ۱۰۰ آمپر سنگین</h3>
+<p class="text-xs text-brand-steel mb-3">محصول رسمی پاسارگاد صنعت • مقاومت فوق‌العاده در برابر لرزش جاده</p>
+<div class="text-[11px] text-brand-steel font-spec space-y-1">
+<div>قالب صنعتی: DIN 31R</div>
+<div>مناسب: کشنده‌ها، خاور، مینی‌بوس و ماشین‌آلات راهسازی</div>
+</div>
+</div>
+<div class="pt-4 border-t border-white/10 mt-4">
+<div class="flex justify-between items-baseline mb-3">
+<span class="text-xs text-brand-steel">بهای روز با تحویل داغی:</span>
+<span class="text-sm font-bold font-spec text-brand-cyan">نیازمند استعلام رسمی</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2 text-center rounded-lg bg-brand-graphite/60 border border-white/10 hover:border-brand-cyan/50 text-white text-xs font-semibold" onclick="navigateTo('calculator')">
+                استعلام قیمت
+              </button>
+<button class="shimmer-btn py-2 text-center rounded-lg bg-brand-cyan text-brand-navy hover:bg-[#00b4d8] text-xs font-bold" onclick="addToCart('باتری دیاکو ۱۰۰ آمپر (پاسارگاد صنعت)')">
+                ثبت سفارش
+              </button>
+</div>
+</div>
+</div>
+<!-- Product 3: ATA Quantum AGM Flagship -->
+<div class="glass-card glass-card-hover rounded-2xl p-6 border border-brand-cyan/40 flex flex-col justify-between group">
+<div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2.5 py-0.5 rounded bg-brand-cyan/15 text-brand-cyan font-bold font-spec text-[10px]">
+                ATA FLAGSHIP • AGM
+              </span>
+<span class="text-emerald-400 text-xs"><i class="fa-solid fa-microchip ml-1"></i>استارت-استاپ</span>
+</div>
+<div class="h-44 rounded-xl bg-[#020d18] flex items-center justify-center p-4 mb-4 border border-brand-cyan/20">
+<i class="fa-solid fa-bolt-lightning text-6xl text-brand-cyan group-hover:scale-105 transition duration-300"></i>
+</div>
+<h3 class="font-bold text-white text-base mb-1">باتری آتا کوانتوم AGM 74Ah</h3>
+<p class="text-xs text-brand-steel mb-3">پرچمدار مهندسی آتا باتری • الیاف شیشه‌ای جاذب اسید نانومتری</p>
+<div class="text-[11px] text-brand-steel font-spec space-y-1">
+<div>استاندارد: DIN EN 50342-1 (VRLA-AGM)</div>
+<div>مناسب: خودروهای توربو، هیبریدی و سیستم‌های تله‌متری</div>
+</div>
+</div>
+<div class="pt-4 border-t border-white/10 mt-4">
+<div class="flex justify-between items-baseline mb-3">
+<span class="text-xs text-brand-steel">بهای روز با تحویل داغی:</span>
+<span class="text-sm font-bold font-spec text-brand-cyan">نیازمند استعلام رسمی</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2 text-center rounded-lg bg-brand-graphite/60 border border-white/10 hover:border-brand-cyan/50 text-white text-xs font-semibold" onclick="navigateTo('calculator')">
+                استعلام قیمت
+              </button>
+<button class="shimmer-btn py-2 text-center rounded-lg bg-brand-cyan text-brand-navy hover:bg-[#00b4d8] text-xs font-bold" onclick="addToCart('باتری آتا کوانتوم AGM 74Ah')">
+                ثبت سفارش
+              </button>
+</div>
+</div>
+</div>
+</div>
+<!-- COMPARISON TABLE DRAWER / SECTION -->
+<div class="mt-12 glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-white/10">
+<h3 class="text-base font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-code-compare text-brand-cyan"></i>
+            جدول مقایسه مشخصات فنی باتری‌های برتر
+          </h3>
+<span class="text-xs text-brand-steel font-spec">TECHNICAL COMPARISON</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-right text-xs">
+<thead>
+<tr class="border-b border-white/10 text-brand-steel">
+<th class="py-3 px-2">شاخصه فنی</th>
+<th class="py-3 px-2 text-white">آتا کوانتوم AGM 74</th>
+<th class="py-3 px-2 text-blue-400">زیما سیلور (قلب صنعت جهان)</th>
+<th class="py-3 px-2 text-amber-400">دیاکو تجاری (پاسارگاد صنعت)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/5 text-brand-steel">
+<tr>
+<td class="py-3 px-2 font-medium text-white">شرکت مادر / مالک برند</td>
+<td class="py-3 px-2 text-brand-cyan font-bold">آتا باتری (ATA)</td>
+<td class="py-3 px-2 font-bold text-white">هلدینگ قلب صنعت جهان</td>
+<td class="py-3 px-2 font-bold text-white">کارخانه پاسارگاد صنعت</td>
+</tr>
+<tr>
+<td class="py-3 px-2 font-medium text-white">فناوری صفحات</td>
+<td class="py-3 px-2 font-spec">AGM VRLA</td>
+<td class="py-3 px-2 font-spec">Expanded Silver-Calcium</td>
+<td class="py-3 px-2 font-spec">Heavy Lead-Antimony Grid</td>
+</tr>
+<tr>
+<td class="py-3 px-2 font-medium text-white">استاندارد ابعاد قالب</td>
+<td class="py-3 px-2 font-spec">DIN L3</td>
+<td class="py-3 px-2 font-spec">DIN L2 / L3</td>
+<td class="py-3 px-2 font-spec">DIN 31R / تجاری</td>
+</tr>
+<tr>
+<td class="py-3 px-2 font-medium text-white">دوام چرخه شارژ و دشارژ</td>
+<td class="py-3 px-2 text-emerald-400 font-bold">حداکثر ۳ برابر استاندارد</td>
+<td class="py-3 px-2">پایداری بالا در گرمای موتور</td>
+<td class="py-3 px-2">مقاومت ویژه در ارتعاش شدید</td>
+</tr>
+<tr>
+<td class="py-3 px-2 font-medium text-white">کاربری ایده‌آل</td>
+<td class="py-3 px-2">استارت-استاپ و توربو</td>
+<td class="py-3 px-2">سواری شهری و ترافیک سنگین</td>
+<td class="py-3 px-2">کامیون، تریلی و ون‌های باری</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 5. PAGE: BRAND ARCHITECTURE DIRECTORY (معماری برندها) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-brands">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Header -->
+<div class="text-center max-w-3xl mx-auto mb-12">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase mb-2">OFFICIAL BRAND RELATIONSHIPS</div>
+<h1 class="text-2xl sm:text-4xl font-bold text-white">معماری سازمانی و ارتباط هلدینگ‌های همکار</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-2">
+          ساختار حقوقی، صنعتی و پیوستگی فنی برندهای ارائه‌شده تحت مدیریت کیفیت و استانداردهای زنجیره آتا باتری
+        </p>
+</div>
+<!-- Detailed Hierarchy Display -->
+<div class="space-y-8">
+<!-- Group 1: Ghalb Sanat Jahan -> ZIMA -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-blue-500/30 bg-gradient-to-l from-[#021325] to-[#07111D] space-y-6">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-white/10">
+<div>
+<span class="px-3 py-1 rounded bg-blue-500/20 text-blue-400 font-bold text-xs">
+                شرکت مادر: قلب صنعت جهان
+              </span>
+<h2 class="text-xl sm:text-2xl font-bold text-white mt-2">پلتفرم خودروهای سواری زیما (ZIMA)</h2>
+</div>
+<span class="text-xs text-brand-steel font-spec">ESTABLISHED QUALITY</span>
+</div>
+<p class="text-xs sm:text-sm text-brand-steel leading-relaxed">
+            شرکت <strong>«قلب صنعت جهان»</strong> به عنوان شرکت مادر برند معتبر <strong>«زیما (ZIMA)»</strong>، تولیدکننده نسل جدید صفحات کلسیم-سیلور بسط‌یافته است. برند زیما با رویکرد پایداری در دمای بالای محفظه موتور خودروهای شهری توسعه یافته است. در سبد آتا باتری، زیما گزینه اصلی برای خودروهای خانواده پژو، تارا، دنا، شاهین و سایر سدان‌های پرتردد است.
+          </p>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">شرکت والد</span>
+<span class="text-xs font-bold text-white mt-1 block">قلب صنعت جهان</span>
+</div>
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">برند تجاری محصول</span>
+<span class="text-xs font-bold text-blue-400 mt-1 block">زیما (ZIMA)</span>
+</div>
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">رده محصول</span>
+<span class="text-xs font-bold text-white mt-1 block">سواری سبک و کراس‌اوور</span>
+</div>
+</div>
+</div>
+<!-- Group 2: Pasargad Sanat -> DIACO -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-amber-500/30 bg-gradient-to-l from-[#021325] to-[#07111D] space-y-6">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-white/10">
+<div>
+<span class="px-3 py-1 rounded bg-amber-500/20 text-amber-400 font-bold text-xs">
+                برند مادر و کارخانه تولیدی: پاسارگاد صنعت
+              </span>
+<h2 class="text-xl sm:text-2xl font-bold text-white mt-2">پلتفرم تخصصی تجاری دیاکو (DIACO)</h2>
+</div>
+<span class="text-xs text-brand-steel font-spec">HEAVY INDUSTRIAL TIER</span>
+</div>
+<p class="text-xs sm:text-sm text-brand-steel leading-relaxed">
+            کارخانه نام‌آشنای <strong>«پاسارگاد صنعت»</strong>، پلتفرم برند <strong>«دیاکو (DIACO)»</strong> را به صورت تخصصی برای پاسخ به نیاز خودروهای تجاری سنگین، اتوبوس‌ها و کشنده‌های دیزلی طراحی نموده است. محصولات دیاکو زیرمجموعه پاسارگاد صنعت با اتصالات تقویت‌شده سربی-آنتیموان مانع از آسیب سلول‌ها در شوک‌های متوالی جاده‌ای می‌شوند.
+          </p>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">کارخانه مادر</span>
+<span class="text-xs font-bold text-white mt-1 block">پاسارگاد صنعت</span>
+</div>
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">زیربرند سنگین و تجاری</span>
+<span class="text-xs font-bold text-amber-400 mt-1 block">دیاکو (DIACO)</span>
+</div>
+<div class="glass-card p-4 rounded-xl text-center">
+<span class="text-[11px] text-brand-steel block">رده محصول</span>
+<span class="text-xs font-bold text-white mt-1 block">کامیون، تریلی، دیزل سنگین</span>
+</div>
+</div>
+</div>
+<!-- Group 3: ATA Battery Core -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-brand-cyan/40 bg-gradient-to-l from-[#011425] to-[#07111D] space-y-6">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-white/10">
+<div>
+<span class="px-3 py-1 rounded bg-brand-cyan/20 text-brand-cyan font-bold text-xs">
+                برند اصلی و متولی شبکه: آتا باتری (ATA Battery)
+              </span>
+<h2 class="text-xl sm:text-2xl font-bold text-white mt-2">پرچمدار مهندسی کوانتوم AGM و هاب توزیع</h2>
+</div>
+<span class="text-xs text-brand-steel font-spec">PRIMARY ECOSYSTEM</span>
+</div>
+<p class="text-xs sm:text-sm text-brand-steel leading-relaxed">
+            مجموعه <strong>«آتا باتری»</strong> علاوه بر تأمین و هماهنگی فنی برندهای یادشده، پرچمدار باتری‌های پیشرفته <strong>کوانتوم AGM</strong> برای خودروهای مدرن، سیستم‌های استارت-استاپ و ریکاوری ترمز است و پایش اصالت و اعزام فوری تکنسین را به صورت متمرکز مدیریت می‌کند.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 6. PAGE: WARRANTY & AUTHENTICITY (استعلام گارانتی) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-warranty">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Header -->
+<div class="text-center max-w-3xl mx-auto mb-10">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase mb-2">TELEMETRY &amp; WARRANTY INQUIRY</div>
+<h1 class="text-2xl sm:text-4xl font-bold text-white">سامانه استعلام اصالت کالا و گارانتی طلایی آتا</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-2">
+          بررسی برخط وضعیت فعال‌سازی، تاریخ تعویض، و اصالت فیزیکی شماره سریال حک‌شده بر روی بدنه باتری
+        </p>
+</div>
+<div class="max-w-3xl mx-auto space-y-8">
+<!-- Search Form -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-brand-cyan/40 bg-gradient-to-b from-[#021325] to-[#07111D] shadow-lg">
+<label class="block text-xs font-bold text-white mb-2 flex items-center justify-between">
+<span>کد سریال ۱۲ رقمی بدنه یا کارت طلایی</span>
+<span class="text-brand-steel font-spec">فرمت: ATA-XXXX-XXXX</span>
+</label>
+<div class="flex flex-col sm:flex-row gap-3">
+<input class="flex-grow bg-[#000a14] border border-white/20 rounded-xl px-4 py-3 text-sm text-white font-spec focus:outline-none focus:border-brand-cyan text-center tracking-widest transition" id="warranty-serial-input" type="text" value="ATA-9008-7821"/>
+<button class="shimmer-btn px-6 py-3 rounded-xl bg-gradient-to-r from-brand-cyan to-[#00b4d8] text-brand-navy font-bold text-xs hover:shadow-[0_0_20px_rgba(0,210,248,0.4)] active:scale-95 transition shrink-0" onclick="checkWarranty()">
+              استعلام اعتبار ضمانت
+            </button>
+</div>
+<div class="text-[11px] text-brand-steel mt-3 flex items-center gap-2">
+<i class="fa-solid fa-circle-info text-brand-cyan"></i>
+            کد اصالت به صورت لیزری بر روی لبه بالایی درپوش یا کارت فیزیکی حک شده است.
+          </div>
+</div>
+<!-- Verified Status Result -->
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-emerald-500/40 bg-[#02151e] shadow-lg" id="warranty-result">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-white/10 gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+<i class="fa-solid fa-shield-check"></i>
+</div>
+<div>
+<div class="text-sm font-bold text-white">گارانتی طلایی فعال و تاییدشده</div>
+<div class="text-xs text-brand-steel">شناسه در پایگاه یکپارچه خدمات پس از فروش ثبت گردیده است.</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 text-xs font-spec font-bold border border-emerald-500/30 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              VERIFIED
+            </span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-6 text-xs border-b border-white/10">
+<div>
+<span class="text-brand-steel">محصول تحت پوشش:</span>
+<div class="font-bold text-white mt-1">آتا کوانتوم AGM 74Ah</div>
+</div>
+<div>
+<span class="text-brand-steel">شناسه سریال:</span>
+<div class="font-bold text-brand-cyan mt-1 font-spec">ATA-9008-7821</div>
+</div>
+<div>
+<span class="text-brand-steel">شبکه پشتیبانی:</span>
+<div class="font-bold text-white mt-1">عاملیت مجاز مرکزی</div>
+</div>
+<div>
+<span class="text-brand-steel">وضعیت خدمات:</span>
+<div class="font-bold text-emerald-400 mt-1">تعویض در محل معتبر</div>
+</div>
+</div>
+<div class="pt-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
+<span class="text-brand-steel">در صورت بروز افت ولتاژ یا نقص سلول، تکنسین اعزام می‌گردد:</span>
+<a class="px-5 py-2.5 rounded-lg bg-emerald-500 text-brand-navy font-bold hover:bg-emerald-400 transition" href="tel:02188880000">
+              درخواست اعزام تکنسین
+            </a>
+</div>
+</div>
+<!-- 5-Step Replacement Lifecycle Guide -->
+<div class="glass-card rounded-2xl p-6 border border-white/10 space-y-4">
+<h3 class="text-sm font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-arrows-spin text-brand-cyan"></i>
+            فرآیند ۵ مرحله‌ای تعویض و بازیافت سبز باتری
+          </h3>
+<div class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-center text-xs">
+<div class="p-3 rounded-xl bg-black/20 border border-white/5">
+<div class="font-spec text-brand-cyan font-bold mb-1">۱</div>
+<div class="text-white font-medium">ثبت درخواست</div>
+<div class="text-[10px] text-brand-steel mt-0.5">تلفنی یا در سایت</div>
+</div>
+<div class="p-3 rounded-xl bg-black/20 border border-white/5">
+<div class="font-spec text-brand-cyan font-bold mb-1">۲</div>
+<div class="text-white font-medium">اعزام تکنسین</div>
+<div class="text-[10px] text-brand-steel mt-0.5">به محل استقرار خودرو</div>
+</div>
+<div class="p-3 rounded-xl bg-black/20 border border-white/5">
+<div class="font-spec text-brand-cyan font-bold mb-1">۳</div>
+<div class="text-white font-medium">تست دینام و استارت</div>
+<div class="text-[10px] text-brand-steel mt-0.5">توسط دستگاه دیجیتال</div>
+</div>
+<div class="p-3 rounded-xl bg-black/20 border border-white/5">
+<div class="font-spec text-brand-cyan font-bold mb-1">۴</div>
+<div class="text-white font-medium">نصب باتری نو</div>
+<div class="text-[10px] text-brand-steel mt-0.5">با رعایت قطب‌ها</div>
+</div>
+<div class="p-3 rounded-xl bg-black/20 border border-white/5">
+<div class="font-spec text-brand-cyan font-bold mb-1">۵</div>
+<div class="text-white font-medium">تحویل داغی</div>
+<div class="text-[10px] text-brand-steel mt-0.5">انتقال به چرخه بازیافت</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 7. PAGE: ABOUT US (درباره ما و مهندسی) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-about">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-12 border-b border-white/10">
+<div class="lg:col-span-7 space-y-4">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase">ATA BATTERY MISSION &amp; STANDARDS</div>
+<h1 class="text-2xl sm:text-4xl font-bold text-white">
+            تعهد به مهندسی دقیق؛ فراتر از توزیع سنتی باتری
+          </h1>
+<p class="text-xs sm:text-sm text-brand-steel leading-relaxed">
+            شرکت <strong>آتا باتری</strong> با هدف ارتقای استانداردهای تأمین و توزیع انرژی خودرویی بنیان نهاده شد. ما با ساماندهی روابط هلدینگ‌های معتبر نظیر <strong>قلب صنعت جهان (زیما)</strong> و <strong>پاسارگاد صنعت (دیاکو)</strong> در کنار توسعه فناوری پرچمدار <strong>آتا کوانتوم AGM</strong>، زنجیره‌ای شفاف از اصالت کالا، تست ولتاژ و خدمات در محل را فراهم آورده‌ایم.
+          </p>
+</div>
+<div class="lg:col-span-5 flex justify-center">
+<div class="glass-card ambient-glow-card rounded-2xl p-6 border border-brand-cyan/40 text-center space-y-3 max-w-sm">
+<div class="w-16 h-16 rounded-2xl bg-brand-cyan/15 text-brand-cyan mx-auto flex items-center justify-center text-3xl">
+<i class="fa-solid fa-atom"></i>
+</div>
+<h3 class="text-lg font-bold text-white">پایش علمی کیفیت</h3>
+<p class="text-xs text-brand-steel">ارزیابی جریان استارت در سرمای شدید، تست مقاومت اسکلت و تفکیک بدون آلایندگی باتری‌های فرسوده.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 8. PAGE: CONTACT & AGENT DISPATCH (تماس با ما و امور نمایندگان) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-contact">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<!-- Header -->
+<div class="text-center max-w-3xl mx-auto mb-10">
+<div class="text-xs text-brand-cyan font-bold font-spec uppercase mb-2">COMMUNICATION &amp; LOGISTICS</div>
+<h1 class="text-2xl sm:text-4xl font-bold text-white">مرکز ارتباطات، امور عاملیت‌ها و امداد آتا</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-2">
+          پاسخگویی سریع برای درخواست‌های تعویض باتری در محل، امور عاملیت‌های فروش و پشتیبانی مشتریان
+        </p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- Channels (Cols 1-5) -->
+<div class="lg:col-span-5 space-y-4">
+<div class="glass-card rounded-2xl p-6 border border-brand-cyan/35 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-brand-cyan/20 text-brand-cyan flex items-center justify-center text-lg">
+<i class="fa-solid fa-headset"></i>
+</div>
+<div>
+<h3 class="font-bold text-white text-sm">مرکز تماس و امداد</h3>
+<div class="text-xs text-brand-steel">اعزام فوری تکنسین، مشاوره فنی و تست دینام</div>
+</div>
+</div>
+<div class="pt-3 border-t border-white/10 flex items-center justify-between">
+<span class="text-xs text-brand-steel">خط ویژه ارتباطی:</span>
+<a class="text-lg font-bold font-spec text-brand-cyan hover:underline" href="tel:02188880000">۰۲۱-۸۸۸۸۰۰۰۰</a>
+</div>
+</div>
+<div class="glass-card rounded-2xl p-6 border border-white/10 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center text-lg">
+<i class="fa-solid fa-location-dot"></i>
+</div>
+<div>
+<h3 class="font-bold text-white text-sm">دفتر مرکزی</h3>
+<div class="text-xs text-brand-steel">تهران، خیابان شریعتی، مجتمع تجاری-صنعتی آتا</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Message Form (Cols 6-12) -->
+<div class="lg:col-span-7">
+<div class="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-4">
+<h3 class="font-bold text-white text-base">ارسال پیام یا درخواست همکاری</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs text-brand-steel mb-1">نام و نام خانوادگی</label>
+<input class="w-full bg-[#030c16] border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-cyan transition" placeholder="نام خود را وارد کنید" type="text"/>
+</div>
+<div>
+<label class="block text-xs text-brand-steel mb-1">شماره همراه</label>
+<input class="w-full bg-[#030c16] border border-white/15 rounded-lg px-3 py-2 text-xs text-white font-spec focus:outline-none focus:border-brand-cyan transition" placeholder="09123456789" type="text"/>
+</div>
+</div>
+<div>
+<label class="block text-xs text-brand-steel mb-1">شرح پیام</label>
+<textarea class="w-full bg-[#030c16] border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-cyan transition" placeholder="پیام خود را در این قسمت درج فرمایید..." rows="4"></textarea>
+</div>
+<button class="shimmer-btn px-6 py-3 rounded-xl bg-brand-cyan text-brand-navy font-bold text-xs hover:shadow-[0_0_20px_rgba(0,210,248,0.4)] active:scale-95 transition" onclick="showToast('پیام شما با موفقیت ثبت گردید.')">
+              ارسال پیام
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ================================================================= -->
+<!-- 9. PAGE: CART & CHECKOUT (سبد خرید) -->
+<!-- ================================================================= -->
+<section class="page-section" id="page-cart">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="pb-6 border-b border-white/10 mb-8">
+<h1 class="text-2xl sm:text-3xl font-bold text-white">سبد خرید و ثبت درخواست اعزام</h1>
+<p class="text-xs sm:text-sm text-brand-steel mt-1">تأییدیه اقلام انتخابی و ارسال تکنسین مجرب به محل خودرو</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<div class="lg:col-span-8 space-y-4">
+<div class="glass-card rounded-2xl p-6 border border-brand-cyan/25 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+<div>
+<span class="text-[11px] text-brand-steel font-spec">ITEM #1</span>
+<h3 class="font-bold text-white text-base" id="cart-item-title">باتری آتا کوانتوم AGM 74Ah</h3>
+<p class="text-xs text-brand-steel">گارانتی طلایی تعویض در محل و تست پیش از نصب</p>
+</div>
+<div class="text-left sm:text-right">
+<span class="text-xs text-brand-steel block">وضعیت قیمت:</span>
+<span class="font-bold text-brand-cyan text-sm">استعلام روز با احتساب داغی</span>
+</div>
+</div>
+</div>
+<div class="lg:col-span-4">
+<div class="glass-card rounded-2xl p-6 border border-brand-cyan/35 space-y-4">
+<h4 class="font-bold text-white text-sm pb-2 border-b border-white/10">خلاصه سفارش</h4>
+<div class="text-xs text-brand-steel space-y-2">
+<div class="flex justify-between">
+<span>تست دینام و استارت:</span>
+<span class="text-brand-cyan">رایگان در محل</span>
+</div>
+<div class="flex justify-between">
+<span>طرح کسر باتری داغی:</span>
+<span class="text-emerald-400">محاسبه در فاکتور</span>
+</div>
+</div>
+<button class="shimmer-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-cyan to-[#00b4d8] text-brand-navy font-bold text-xs active:scale-95 transition" onclick="showToast('درخواست شما ثبت شد. کارشناسان جهت هماهنگی تماس خواهند گرفت.')">
+              تأیید نهایی و تماس کارشناس
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- PERSISTENT FOOTER WITH OFFICIAL DETAILS -->
+<footer class="bg-[#030c16] border-t border-white/10 pt-16 pb-24 text-xs text-brand-steel relative z-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-12 border-b border-white/5">
+<!-- Brand Narrative -->
+<div class="lg:col-span-2 space-y-4">
+<div class="bg-white/95 rounded-xl p-2 px-3.5 w-fit border border-white/20">
+<img alt="آتا باتری" class="h-8 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEryKpnur-J33rd-0oMWf9pOGDue0ZbpBoNw12sOafrJigTL3aAmtYt5Ixqf0911IW8tnZyyNhuGVIEc5omBsTSt_n-BiYNYosrDNyRm3I8elz4fCaHpH6mXLIJjVE8p2WtNL03FakoVuorrBTd4EaewljHk_jWTlo5vQHKO3W2cXJ-jfnxeS-xhZTR5HQZ5kdsuyL4Y1_J6oSEjPYKUJvo53GVINdY3zLYeMJ0aJOi_N5iKOGeVuTow"/>
+</div>
+<p class="text-xs leading-relaxed max-w-sm text-brand-steel">
+          شرکت آتا باتری؛ متولی توزیع مهندسی باتری‌های پیشرفته استارت-استاپ AGM و پلتفرم‌های تخصصی کشور. ارائه‌دهنده رسمی برندهای شاخص زیما (تحت هلدینگ قلب صنعت جهان) و دیاکو تجاری (تحت برند پاسارگاد صنعت) با شبکه سراسری تست و اعزام تکنسین.
+        </p>
+</div>
+<!-- Quick Links -->
+<div class="space-y-3">
+<h4 class="font-bold text-white text-sm">بخش‌های اصلی</h4>
+<ul class="space-y-2">
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('home')">صفحه اصلی و شووروم</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('finder')">انتخابگر هوشمند خودرو</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('calculator')">محاسبه ارزش داغی</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('catalog')">کاتالوگ و تجهیزات</button></li>
+</ul>
+</div>
+<!-- Corporate Architecture -->
+<div class="space-y-3">
+<h4 class="font-bold text-white text-sm">معماری برندها</h4>
+<ul class="space-y-2">
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('brands')">قلب صنعت جهان (زیما ZIMA)</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('brands')">پاسارگاد صنعت (دیاکو DIACO)</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('brands')">آتا کوانتوم AGM پرچمدار</button></li>
+<li><button class="hover:text-brand-cyan transition" onclick="navigateTo('warranty')">پایش گارانتی طلایی</button></li>
+</ul>
+</div>
+<!-- Contact Info -->
+<div class="space-y-3">
+<h4 class="font-bold text-white text-sm">ارتباط و پشتیبانی</h4>
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<i class="fa-solid fa-phone text-brand-cyan"></i>
+<span class="font-spec text-white">۰۲۱-۸۸۸۸۰۰۰۰</span>
+</div>
+<div class="flex items-center gap-2">
+<i class="fa-solid fa-envelope text-brand-cyan"></i>
+<span class="font-spec text-white">support@atabattery.ir</span>
+</div>
+<div class="flex items-start gap-2 pt-1 text-[11px] leading-relaxed">
+<i class="fa-solid fa-location-dot text-brand-cyan mt-1"></i>
+<span>تهران، خیابان شریعتی، مجتمع تجاری-صنعتی آتا باتری</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px]">
+<div>© ۱۴۰۳ کلیه حقوق مادی و معنوی متعلق به شرکت آتا باتری (ATA Battery) می‌باشد.</div>
+<div class="font-spec tracking-wider text-brand-steel">ATA BATTERY AUTOMOTIVE ENERGY SYSTEMS</div>
+</div>
+</div>
+</footer>
+<!-- NOTIFICATION TOAST -->
+<div class="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-[#07192b]/95 backdrop-blur-md border border-brand-cyan/60 text-white px-5 py-3 rounded-xl shadow-[0_15px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(0,210,248,0.25)] flex items-center gap-3 text-xs" id="cart-toast">
+<div class="w-6 h-6 rounded-full bg-brand-cyan/20 flex items-center justify-center text-brand-cyan">
+<i class="fa-solid fa-circle-check text-sm"></i>
+</div>
+<span id="cart-toast-msg">عملیات با موفقیت انجام شد.</span>
+</div>
+<!-- INTERACTIVE SCRIPTS -->
+<script>
+  // Reading Progress Bar
+  window.addEventListener('scroll', () => {
+    const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+    const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+    const bar = document.getElementById('top-progress-bar');
+    if (bar) bar.style.width = scrolled + '%';
+  });
+
+  // Navigation Logic
+  function navigateTo(pageId) {
+    const pages = document.querySelectorAll('.page-section');
+    pages.forEach(p => p.classList.remove('active'));
+
+    const target = document.getElementById('page-' + pageId);
+    if (target) {
+      target.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Update Nav Header Buttons
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      if (btn.getAttribute('data-page') === pageId) {
+        btn.classList.add('text-brand-cyan', 'bg-brand-cyan/10');
+        btn.classList.remove('text-brand-steel');
+      } else {
+        btn.classList.remove('text-brand-cyan', 'bg-brand-cyan/10');
+        btn.classList.add('text-brand-steel');
+      }
+    });
+
+    // Update Floating Dock
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      if (btn.getAttribute('data-target') === pageId) {
+        btn.classList.add('text-brand-cyan', 'bg-brand-cyan/20', 'font-medium');
+        btn.classList.remove('text-brand-steel');
+      } else {
+        btn.classList.remove('text-brand-cyan', 'bg-brand-cyan/20', 'font-medium');
+        btn.classList.add('text-brand-steel');
+      }
+    });
+  }
+
+  function toggleMobileMenu() {
+    const menu = document.getElementById('mobile-menu');
+    if (menu) menu.classList.toggle('hidden');
+  }
+
+  // Hero Cinematic Sound & Replay Controls
+  let isSoundActive = false;
+  function toggleHeroSound() {
+    isSoundActive = !isSoundActive;
+    const label = document.getElementById('hero-sound-label');
+    const icon = document.getElementById('hero-sound-icon');
+    if (isSoundActive) {
+      label.innerText = 'صدا فعال (موتور استارت)';
+      icon.className = 'fa-solid fa-volume-high text-brand-cyan';
+      showToast('حالت صدای استودیویی شبیه‌سازی شد.');
+    } else {
+      label.innerText = 'بی‌صدا (پیش‌فرض)';
+      icon.className = 'fa-solid fa-volume-xmark text-brand-cyan';
+    }
+  }
+
+  function replayCinematicHero() {
+    const img = document.getElementById('hero-car-image');
+    if (img) {
+      img.classList.remove('hero-headlight-active');
+      void img.offsetWidth; // Reflow
+      img.classList.add('hero-headlight-active');
+      showToast('پخش مجدد جلوه سینمایی و چراغ‌های هوشمند خودرو.');
+    }
+  }
+
+  // 5-Step Finder Interactions
+  function selectMaker(makerName, btnElement) {
+    document.querySelectorAll('.maker-btn').forEach(b => {
+      b.classList.remove('border-brand-cyan', 'text-white');
+      b.classList.add('border-white/10', 'text-brand-steel');
+    });
+    btnElement.classList.add('border-brand-cyan', 'text-white');
+    btnElement.classList.remove('border-white/10', 'text-brand-steel');
+
+    updateStepProgress(1);
+    runCompatibilityCheck();
+  }
+
+  function selectYear(yearStr, btnElement) {
+    document.querySelectorAll('.year-btn').forEach(b => {
+      b.classList.remove('border-brand-cyan', 'text-brand-cyan');
+      b.classList.add('border-white/10', 'text-brand-steel');
+    });
+    btnElement.classList.add('border-brand-cyan', 'text-brand-cyan');
+    btnElement.classList.remove('border-white/10', 'text-brand-steel');
+
+    updateStepProgress(3);
+    runCompatibilityCheck();
+  }
+
+  function updateStepProgress(stepNum) {
+    const ind = document.getElementById(`step-ind-${stepNum + 1}`);
+    if (ind) {
+      ind.classList.add('bg-brand-cyan/20', 'border-brand-cyan', 'text-brand-cyan');
+      ind.classList.remove('bg-brand-graphite/40', 'border-white/10', 'text-brand-steel');
+    }
+  }
+
+  function runCompatibilityCheck() {
+    updateStepProgress(4);
+    showToast('باتری‌های تطبیق‌یافته بر اساس استانداردهای DIN بازخوانی شدند.');
+  }
+
+  // Valuation Calculator
+  function toggleScrapOptions() {
+    const isChecked = document.getElementById('calc-scrap-toggle').checked;
+    const detailBox = document.getElementById('calc-scrap-detail');
+    if (isChecked) {
+      detailBox.classList.remove('opacity-30', 'pointer-events-none');
+    } else {
+      detailBox.classList.add('opacity-30', 'pointer-events-none');
+    }
+    recalculateValuation();
+  }
+
+  function recalculateValuation() {
+    const scrapToggle = document.getElementById('calc-scrap-toggle').checked;
+    const scrapAh = document.getElementById('calc-scrap-ah').value || 60;
+    const label = document.getElementById('val-scrap-ah-label');
+    const amountSpan = document.getElementById('val-scrap-amount');
+
+    if (label) label.innerText = scrapAh;
+
+    if (!scrapToggle) {
+      if (amountSpan) amountSpan.innerText = 'بدون تحویل داغی';
+    } else {
+      if (amountSpan) amountSpan.innerText = `کسر مصوب به ازای ${scrapAh} آمپر داغی`;
+    }
+  }
+
+  function submitPriceInquiry() {
+    const name = document.getElementById('quote-name').value;
+    const phone = document.getElementById('quote-phone').value;
+    if (!phone) {
+      showToast('لطفاً شماره تماس خود را وارد نمایید.');
+      return;
+    }
+    showToast(`درخواست استعلام برای شماره ${phone} ثبت شد. کارشناسان آتا باتری تماس خواهند گرفت.`);
+  }
+
+  // Add to cart helper
+  let cartCount = 1;
+  function addToCart(title) {
+    cartCount++;
+    const counter = document.getElementById('cart-counter');
+    if (counter) counter.innerText = cartCount;
+    showToast(`${title} با موفقیت به سبد افزوده شد.`);
+  }
+
+  // Warranty inquiry simulation
+  function checkWarranty() {
+    const serial = document.getElementById('warranty-serial-input').value;
+    showToast(`استعلام سریال ${serial}: اصالت و گارانتی طلایی معتبر است.`);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('cart-toast');
+    const toastMsg = document.getElementById('cart-toast-msg');
+    if (toast && toastMsg) {
+      toastMsg.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3400);
+    }
+  }
+
+  function filterCatalog(type) {
+    showToast(`فیلتر محصولات روی دسته: ${type}`);
+  }
+</script>
+</body></html>
