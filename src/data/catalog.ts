@@ -96,6 +96,8 @@ export const OFFICIAL_CONTACT = {
   businessBrandEn: 'ATA Battery',
   /** Official uploaded ATA Battery vector logo asset path */
   officialAtaLogoSrc: '/assets/aistudio/Logo_ata_96f3b9d9.svg' as string,
+  /** Header-specific light SVG variant derived from the official vector paths (ice-white + cyan on transparent background) */
+  headerLightAtaLogoSrc: '/assets/aistudio/Logo_ata_header_light.svg' as string,
   productBrands: ['ZIMA', 'ASA'] as const,
   salesPhones: ['09960032373', '09143806550'],
   hqPhones: ['041-33122325', '041-33122321'],

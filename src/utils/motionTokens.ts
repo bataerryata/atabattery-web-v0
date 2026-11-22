@@ -39,12 +39,12 @@ export const MOTION_STAGGER = {
 
 export type RevealVariant = 'fadeUp' | 'fadeIn' | 'slideRight' | 'slideLeft' | 'scale';
 
-export interface MotionOffset {
+export type MotionOffset = {
   x: number;
   y: number;
   scale: number;
   opacity: number;
-}
+};
 
 export function getRevealInitialOffset(
   variant: RevealVariant,

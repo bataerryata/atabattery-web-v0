@@ -22,7 +22,7 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({
   return (
     <div
       data-testid="announcement-bar"
-      className="bg-[#001325] border-b border-[#202D3A] text-[11px] text-[#C4C6CD] h-9 px-3 sm:px-6 flex items-center justify-between gap-2"
+      className="bg-[#020810]/92 backdrop-blur-md border-b border-[rgba(0,210,248,0.12)] text-[11px] text-[#C4C6CD] h-8 sm:h-9 px-3 sm:px-6 flex items-center justify-between gap-2"
     >
       <div className="max-w-7xl mx-auto flex-1 flex items-center justify-center gap-2 min-w-0 truncate">
         <span className="truncate">

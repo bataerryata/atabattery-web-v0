@@ -43,10 +43,11 @@
 
 /* Precision architectural surfaces */
 .ata-glass-header {
-  background: rgba(7, 17, 29, 0.88);
+  background: rgba(3, 11, 20, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(32, 45, 58, 0.9);
+  border-bottom: 1px solid rgba(0, 210, 248, 0.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
 }
 
 .ata-card {

@@ -202,11 +202,11 @@ export const WarrantyPage: React.FC<WarrantyPageProps> = ({ onNavigate }) => {
       <div className="ata-card rounded-xl p-6 space-y-4">
         <h2 className="text-lg font-bold text-[#F2F6F8]">پرسش‌های متداول گارانتی</h2>
         <Accordion
-          defaultOpenId="warranty-faq-0"
+          defaultOpenIndex={0}
           items={WARRANTY_FAQS.map((item, idx) => ({
             id: `warranty-faq-${idx}`,
-            question: item.q,
-            answer: item.a,
+            title: item.q,
+            content: item.a,
           }))}
         />
       </div>

@@ -8,6 +8,7 @@ interface DrawerProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  headerSlot?: React.ReactNode;
   side?: 'right' | 'left';
   children: React.ReactNode;
   testId?: string;
@@ -18,6 +19,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   onClose,
   title,
   subtitle,
+  headerSlot,
   side = 'right',
   children,
   testId,
@@ -65,11 +67,15 @@ export const Drawer: React.FC<DrawerProps> = ({
               side === 'right' ? 'mr-auto border-r' : 'ml-auto border-l'
             }`}
           >
-            <div className="px-5 py-4 border-b border-[#202D3A] bg-[#001325] flex items-center justify-between gap-3 shrink-0">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#F2F6F8]">{title}</h2>
-                {subtitle && <p className="text-[11px] text-[#8294A6] mt-0.5">{subtitle}</p>}
-              </div>
+            <div className="px-5 py-3.5 border-b border-[rgba(0,210,248,0.12)] bg-[#030B14] flex items-center justify-between gap-3 shrink-0">
+              {headerSlot ? (
+                headerSlot
+              ) : (
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#F2F6F8]">{title}</h2>
+                  {subtitle && <p className="text-[11px] text-[#8294A6] mt-0.5">{subtitle}</p>}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={onClose}

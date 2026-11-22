@@ -14,8 +14,8 @@ import { CapacityProgress, LightSweep } from './motion';
 
 interface OfficialAtaLogoProps {
   officialLogoSrc?: string;
-  size?: 'sm' | 'md' | 'lg' | 'hero';
-  surface?: 'dark' | 'clean';
+  size?: 'header' | 'sm' | 'md' | 'lg' | 'hero';
+  surface?: 'dark' | 'clean' | 'transparent';
   showPersianLabel?: boolean;
   className?: string;
 }
@@ -26,13 +26,19 @@ interface OfficialAtaLogoProps {
  * at its native 3104:1312 aspect ratio without redrawing, recoloring, or distorting.
  */
 export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
-  officialLogoSrc = OFFICIAL_CONTACT.officialAtaLogoSrc,
+  officialLogoSrc,
   size = 'sm',
   surface = 'dark',
   showPersianLabel = true,
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
+
+  const resolvedLogoSrc =
+    officialLogoSrc ??
+    (surface === 'transparent'
+      ? OFFICIAL_CONTACT.headerLightAtaLogoSrc
+      : OFFICIAL_CONTACT.officialAtaLogoSrc);
 
   const logoDimensions =
     size === 'hero'
@@ -41,16 +47,20 @@ export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
         ? 'w-[164px] sm:w-[192px]'
         : size === 'md'
           ? 'w-[124px] sm:w-[144px]'
-          : 'w-[92px] sm:w-[106px]';
+          : size === 'header'
+            ? 'w-[96px] sm:w-[112px] lg:w-[120px]'
+            : 'w-[92px] sm:w-[106px]';
 
   const padClass =
-    size === 'hero'
-      ? 'px-5 py-3.5 rounded-xl'
-      : size === 'lg'
-        ? 'px-3.5 py-2 rounded-lg'
-        : size === 'md'
-          ? 'px-3 py-1.5 rounded-lg'
-          : 'px-2.5 py-1 rounded-md';
+    surface === 'transparent' || surface === 'clean'
+      ? 'p-0'
+      : size === 'hero'
+        ? 'px-5 py-3.5 rounded-xl'
+        : size === 'lg'
+          ? 'px-3.5 py-2 rounded-lg'
+          : size === 'md'
+            ? 'px-3 py-1.5 rounded-lg'
+            : 'px-2.5 py-1 rounded-md';
 
   const persianTitleSize =
     size === 'hero'
@@ -59,35 +69,49 @@ export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
         ? 'text-base'
         : size === 'md'
           ? 'text-sm sm:text-base'
-          : 'text-xs sm:text-sm';
+          : size === 'header'
+            ? 'text-sm sm:text-[15px]'
+            : 'text-xs sm:text-sm';
 
-  const hasVerifiedAsset = Boolean(officialLogoSrc && !imgError);
+  const hasVerifiedAsset = Boolean(resolvedLogoSrc && !imgError);
 
   return (
     <div
       data-logo-status={hasVerifiedAsset ? 'official-asset-loaded' : 'asset-load-error'}
-      className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}
+      className={`inline-flex items-center ${size === 'header' ? 'gap-2.5 sm:gap-3.5' : 'gap-2.5'} whitespace-nowrap shrink-0 ${className}`}
     >
       <span
         className={`relative inline-flex items-center justify-center ${padClass} ${
-          surface === 'clean'
+          surface === 'transparent' || surface === 'clean'
             ? 'bg-transparent'
             : 'bg-[#F2F6F8] border border-[#00D2F8]/45 shadow-[0_0_20px_rgba(0,210,248,0.16)]'
         }`}
       >
         {hasVerifiedAsset ? (
           <img
-            src={officialLogoSrc}
+            src={resolvedLogoSrc}
             alt="لوگوی رسمی آتا باتری (ATA Battery)"
             onError={() => setImgError(true)}
-            className={`${logoDimensions} aspect-[3104/1312] h-auto object-contain select-none`}
+            className={`${logoDimensions} aspect-[3104/1312] h-auto object-contain select-none block`}
           />
         ) : (
-          <span className="font-spec text-xs font-bold text-[#001F39]" dir="ltr">
+          <span
+            className={`font-spec text-xs font-bold ${
+              surface === 'transparent' ? 'text-[#F2F6F8]' : 'text-[#001F39]'
+            }`}
+            dir="ltr"
+          >
             ATA BATTERY
           </span>
         )}
       </span>
+
+      {showPersianLabel && size === 'header' && (
+        <span
+          aria-hidden="true"
+          className="h-8 w-px bg-[rgba(0,210,248,0.22)] shrink-0"
+        />
+      )}
 
       {showPersianLabel && (
         <span className="flex flex-col text-right leading-tight">
@@ -98,7 +122,11 @@ export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
           >
             آتا باتری
           </span>
-          <span className="text-[10px] font-medium text-[#00D2F8]">
+          <span
+            className={`${
+              size === 'header' ? 'text-[10px] sm:text-[11px] text-[#7AD9EE]' : 'text-[10px] text-[#00D2F8]/90'
+            } font-medium`}
+          >
             {OFFICIAL_CONTACT.parentCompanyFa}
           </span>
         </span>
@@ -107,8 +135,12 @@ export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
   );
 };
 
-export const AtaLogoMark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <OfficialAtaLogo size="sm" surface="dark" showPersianLabel={true} className={className} />
+export const AtaLogoMark: React.FC<{
+  size?: 'header' | 'sm';
+  surface?: 'dark' | 'clean' | 'transparent';
+  className?: string;
+}> = ({ size = 'sm', surface = 'dark', className = '' }) => (
+  <OfficialAtaLogo size={size} surface={surface} showPersianLabel={true} className={className} />
 );
 
 export const ZimaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => {
