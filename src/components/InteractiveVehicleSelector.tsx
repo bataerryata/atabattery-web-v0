@@ -21,6 +21,7 @@ import {
   VEHICLE_MAKES,
   VEHICLE_YEARS,
   getBrandById,
+  getBrandCodeSummary,
   getBrandProducts,
   getDynamicCapacities,
   getDynamicCategories,
