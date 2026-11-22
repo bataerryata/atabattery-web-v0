@@ -1175,7 +1175,8 @@ export const InteractiveVehicleSelector: React.FC<InteractiveVehicleSelectorProp
                           </button>
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                   </div>
                 </div>
               )}
