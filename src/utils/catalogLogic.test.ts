@@ -1,19 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   DOWNLOAD_RESOURCES,
   KNOWLEDGE_ARTICLES,
   TRADE_IN_POLICY,
   UNAVAILABLE_LABEL,
+  USED_BATTERY_PURCHASE_POLICY,
   ZIMA_CATALOG,
+  getBrandById,
+  getBrandProducts,
+  getDynamicCapacities,
+  getDynamicCategories,
+  getDynamicDimensionProfiles,
+  getPublishedBrands,
+  type BatteryProduct,
+  type BrandDefinition,
 } from '../data/catalog';
 import {
   DEFAULT_CATALOG_FILTERS,
   DEFAULT_TRADE_IN_DRAFT,
   addCartItem,
   buildTradeInInvoiceSummary,
+  evaluateUsedBatteryPurchaseQuote,
   evaluateVehicleCompatibility,
   filterAndSortProducts,
+  formatUsedBatteryBrandLabel,
   getProductDimensionKey,
   getTotalCartUnits,
   globalSearchSite,
@@ -28,10 +41,11 @@ import {
   validateTrackingCode,
 } from './catalogLogic';
 
-test('catalog preserves all 9 official ZIMA entries with unique IDs and parent/business hierarchy', () => {
+test('catalog preserves all 9 official ZIMA entries inside CATALOG_PRODUCTS with unique IDs and hierarchy', () => {
   assert.equal(ZIMA_CATALOG.length, 9);
+  assert.equal(CATALOG_PRODUCTS.length, 9);
 
-  const uniqueIds = new Set(ZIMA_CATALOG.map((p) => p.id));
+  const uniqueIds = new Set(CATALOG_PRODUCTS.map((p) => p.id));
   assert.equal(uniqueIds.size, 9);
 
   const lm65010Items = ZIMA_CATALOG.filter((p) => p.modelCode === 'LM65010');
@@ -48,7 +62,7 @@ test('catalog preserves all 9 official ZIMA entries with unique IDs and parent/b
     [150, 200],
   );
 
-  for (const item of ZIMA_CATALOG) {
+  for (const item of CATALOG_PRODUCTS) {
     assert.equal(item.brand, 'ZIMA');
     assert.equal(item.parentCompany, 'شرکت قلب صنعت جهان');
     assert.equal(item.businessIdentity, 'ATA Battery');
@@ -59,31 +73,31 @@ test('catalog preserves all 9 official ZIMA entries with unique IDs and parent/b
 });
 
 test('filtering by brand (ZIMA vs ASA), voltage, category, construction, dimensions, capacity, and search works honestly', () => {
-  const zimaAll = filterAndSortProducts(ZIMA_CATALOG, {
+  const zimaAll = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     brand: 'ZIMA',
   });
   assert.equal(zimaAll.length, 9);
 
-  const asaAll = filterAndSortProducts(ZIMA_CATALOG, {
+  const asaAll = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     brand: 'ASA',
   });
   assert.equal(asaAll.length, 0);
 
-  const volt12 = filterAndSortProducts(ZIMA_CATALOG, {
+  const volt12 = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     voltage: 12,
   });
   assert.equal(volt12.length, 9);
 
-  const autoOnly = filterAndSortProducts(ZIMA_CATALOG, {
+  const autoOnly = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     category: 'automotive',
   });
   assert.equal(autoOnly.length, 5);
 
-  const l3ByDimensions = filterAndSortProducts(ZIMA_CATALOG, {
+  const l3ByDimensions = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     dimensionsKey: '278x175x188',
   });
@@ -94,7 +108,7 @@ test('filtering by brand (ZIMA vs ASA), voltage, category, construction, dimensi
   );
   assert.equal(getProductDimensionKey(l3ByDimensions[0]), '278x175x188');
 
-  const heavySealed = filterAndSortProducts(ZIMA_CATALOG, {
+  const heavySealed = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     category: 'heavy-duty',
     construction: 'Sealed',
@@ -105,14 +119,14 @@ test('filtering by brand (ZIMA vs ASA), voltage, category, construction, dimensi
     ['SMF65020', 'SMF65020'],
   );
 
-  const byPersianCapacity = filterAndSortProducts(ZIMA_CATALOG, {
+  const byPersianCapacity = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     searchQuery: '۷۴',
   });
   assert.equal(byPersianCapacity.length, 1);
   assert.equal(byPersianCapacity[0].modelCode, 'SMF57410');
 
-  const byModelCode = filterAndSortProducts(ZIMA_CATALOG, {
+  const byModelCode = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     searchQuery: 'LM65010',
   });
@@ -120,7 +134,7 @@ test('filtering by brand (ZIMA vs ASA), voltage, category, construction, dimensi
 });
 
 test('sorting by CCA descending and pagination orders and slices deterministically', () => {
-  const byCcaDesc = filterAndSortProducts(ZIMA_CATALOG, {
+  const byCcaDesc = filterAndSortProducts(CATALOG_PRODUCTS, {
     ...DEFAULT_CATALOG_FILTERS,
     sortBy: 'cca-desc',
   });
@@ -136,13 +150,34 @@ test('sorting by CCA descending and pagination orders and slices deterministical
   assert.equal(page2.items.length, 3);
 });
 
-test('globalSearchSite matches catalog models, knowledge articles, and downloads', () => {
-  const res = globalSearchSite('اکسپند', ZIMA_CATALOG, KNOWLEDGE_ARTICLES, DOWNLOAD_RESOURCES);
+test('globalSearchSite matches brands, catalog models, knowledge articles, and downloads', () => {
+  const res = globalSearchSite(
+    'اکسپند',
+    CATALOG_PRODUCTS,
+    KNOWLEDGE_ARTICLES,
+    DOWNLOAD_RESOURCES,
+    BRAND_REGISTRY,
+  );
   assert.ok(res.articles.length >= 1);
 
-  const modelRes = globalSearchSite('SMF57410', ZIMA_CATALOG, KNOWLEDGE_ARTICLES, DOWNLOAD_RESOURCES);
+  const modelRes = globalSearchSite(
+    'SMF57410',
+    CATALOG_PRODUCTS,
+    KNOWLEDGE_ARTICLES,
+    DOWNLOAD_RESOURCES,
+    BRAND_REGISTRY,
+  );
   assert.equal(modelRes.products.length, 1);
   assert.equal(modelRes.products[0].capacityAh, 74);
+
+  const brandRes = globalSearchSite(
+    'آسا',
+    CATALOG_PRODUCTS,
+    KNOWLEDGE_ARTICLES,
+    DOWNLOAD_RESOURCES,
+    BRAND_REGISTRY,
+  );
+  assert.ok(brandRes.brands.some((b) => b.id === 'ASA'));
 });
 
 test('cart state transitions increment, decrement, remove, and sum units safely', () => {
@@ -163,21 +198,198 @@ test('cart state transitions increment, decrement, remove, and sum units safely'
   assert.equal(cart.length, 0);
 });
 
-test('trade-in invoice summary never invents numeric discounts or fixed prices', () => {
+test('all-brand used battery purchasing & trade-in never fabricates monetary quotes when officialRatePerAhToman is null', () => {
   const withoutTradeIn = buildTradeInInvoiceSummary(DEFAULT_TRADE_IN_DRAFT);
   assert.equal(withoutTradeIn.tradeInAttached, false);
   assert.equal(withoutTradeIn.newBatteryPriceStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
   assert.equal(withoutTradeIn.finalPayableStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
 
-  const withTradeIn = buildTradeInInvoiceSummary({
+  // Any third-party brand ("other") + standalone sell-used-only + custom numeric Ah (90 Ah)
+  const standaloneOtherBrand = buildTradeInInvoiceSummary({
     ...DEFAULT_TRADE_IN_DRAFT,
     enabled: true,
-    oldCapacityAh: 60,
+    serviceMode: 'sell-used-only',
+    usedBrandSelection: 'other',
+    usedCustomBrandName: 'برند متفرقه خودرو',
+    oldCategory: 'motorcycle',
+    oldCapacityAh: 90,
   });
-  assert.equal(withTradeIn.tradeInAttached, true);
-  assert.equal(withTradeIn.tradeInCreditStatus, TRADE_IN_POLICY.tradeInCreditLabel);
-  assert.equal(withTradeIn.finalPayableStatus, TRADE_IN_POLICY.payableAmountLabel);
-  assert.equal(withTradeIn.expertPolicyNote, TRADE_IN_POLICY.expertNoteFa);
+  assert.equal(standaloneOtherBrand.tradeInAttached, true);
+  assert.equal(standaloneOtherBrand.serviceMode, 'sell-used-only');
+  assert.equal(standaloneOtherBrand.usedBrandSummaryFa, 'برند متفرقه خودرو');
+  assert.equal(standaloneOtherBrand.usedCapacitySummaryFa, '90 Ah');
+  assert.equal(standaloneOtherBrand.quoteResult.hasCalculatedAmount, false);
+  assert.equal(standaloneOtherBrand.quoteResult.estimatedAmountToman, null);
+  assert.equal(
+    standaloneOtherBrand.tradeInCreditStatus,
+    USED_BATTERY_PURCHASE_POLICY.unconfiguredQuoteLabel,
+  );
+  assert.equal(
+    standaloneOtherBrand.finalPayableStatus,
+    USED_BATTERY_PURCHASE_POLICY.unconfiguredQuoteLabel,
+  );
+  assert.equal(standaloneOtherBrand.expertPolicyNote, USED_BATTERY_PURCHASE_POLICY.policyStatementFa);
+
+  // Unknown brand + trade-in with new battery
+  const unknownTradeIn = buildTradeInInvoiceSummary({
+    ...DEFAULT_TRADE_IN_DRAFT,
+    enabled: true,
+    serviceMode: 'trade-in-with-new',
+    usedBrandSelection: 'unknown',
+    usedCustomBrandName: '',
+    oldCapacityAh: 'unknown',
+  });
+  assert.equal(unknownTradeIn.usedBrandSummaryFa, USED_BATTERY_PURCHASE_POLICY.unknownBrandLabel);
+  assert.equal(unknownTradeIn.usedCapacitySummaryFa, USED_BATTERY_PURCHASE_POLICY.unknownCapacityLabel);
+  assert.equal(unknownTradeIn.quoteResult.hasCalculatedAmount, false);
+  assert.equal(unknownTradeIn.finalPayableStatus, USED_BATTERY_PURCHASE_POLICY.payableAmountLabel);
+
+  // Registered brand formatting
+  assert.equal(
+    formatUsedBatteryBrandLabel({
+      ...DEFAULT_TRADE_IN_DRAFT,
+      usedBrandSelection: 'ZIMA',
+      usedCustomBrandName: '',
+    }),
+    'زیما (ZIMA)',
+  );
+});
+
+test('evaluateUsedBatteryPurchaseQuote computes exact quote ONLY when officialRatePerAhToman is explicitly configured', () => {
+  const defaultQuote = evaluateUsedBatteryPurchaseQuote(66, USED_BATTERY_PURCHASE_POLICY);
+  assert.equal(defaultQuote.hasCalculatedAmount, false);
+  assert.equal(defaultQuote.estimatedAmountToman, null);
+  assert.equal(defaultQuote.quoteStatusFa, 'مبلغ پس از بررسی و استعلام تعیین میشود');
+
+  const configuredPolicy = {
+    ...USED_BATTERY_PURCHASE_POLICY,
+    officialRatePerAhToman: 50000,
+  };
+  const calculatedQuote = evaluateUsedBatteryPurchaseQuote(60, configuredPolicy);
+  assert.equal(calculatedQuote.hasCalculatedAmount, true);
+  assert.equal(calculatedQuote.estimatedAmountToman, 3000000);
+
+  // Unknown capacity never invents a price even when rate is configured
+  const unknownCapWithRate = evaluateUsedBatteryPurchaseQuote('unknown', configuredPolicy);
+  assert.equal(unknownCapWithRate.hasCalculatedAmount, false);
+  assert.equal(unknownCapWithRate.estimatedAmountToman, null);
+});
+
+test('multi-brand registry supports adding new heterogeneous published and coming-soon brands without code changes', () => {
+  const syntheticBrands: BrandDefinition[] = [
+    ...BRAND_REGISTRY,
+    {
+      id: 'VOLTA',
+      slug: 'volta',
+      nameFa: 'ولتا',
+      nameEn: 'VOLTA',
+      accentHex: '#38BDF8',
+      taglineFa: 'سری باتری‌های صنعتی و UPS',
+      statusFa: 'کاتالوگ تست',
+      publicationStatus: 'published',
+      supportedCategories: ['ups'],
+      catalogCount: 1,
+      hasCatalogSpecs: true,
+      summaryFa: 'سری نمونه برای تست چندبرندی.',
+    },
+    {
+      id: 'NOVA',
+      slug: 'nova',
+      nameFa: 'نوا',
+      nameEn: 'NOVA',
+      accentHex: '#A78BFA',
+      taglineFa: 'برند جدید در دست عرضه',
+      statusFa: 'به‌زودی',
+      publicationStatus: 'coming-soon',
+      supportedCategories: ['motorcycle'],
+      catalogCount: 0,
+      hasCatalogSpecs: false,
+      summaryFa: 'مشخصات هنوز منتشر نشده است.',
+    },
+  ];
+
+  const syntheticProduct: BatteryProduct = {
+    id: 'volta-ups-18-vrla',
+    brand: 'VOLTA',
+    parentCompany: 'شرکت قلب صنعت جهان',
+    businessIdentity: 'ATA Battery',
+    nameFa: 'باتری UPS ولتا ۱۸ آمپر ساعت',
+    shortTitleFa: 'ولتا ۱۸ آمپر (VRLA-18)',
+    category: 'ups',
+    categoryFa: 'UPS و صنعتی',
+    caseType: null,
+    modelCode: 'VRLA-18',
+    construction: 'VRLA AGM',
+    constructionFa: 'VRLA صنعتی',
+    voltage: 12,
+    capacityAh: 18,
+    cca: null,
+    terminalType: null,
+    terminalLayout: null,
+    holdDown: null,
+    dimensions: null,
+    weightKg: null,
+    priceStatus: UNAVAILABLE_LABEL,
+    inventoryStatus: UNAVAILABLE_LABEL,
+    vehicleCompatibilityStatus: UNAVAILABLE_LABEL,
+    warrantyNoteFa: null,
+    image: null,
+    highlightsFa: ['طراحی VRLA بدون نشت'],
+    faqs: [],
+    customSpecs: [{ labelFa: 'نوع کاربری', value: 'Backup / UPS', ltr: true }],
+  };
+
+  const combinedProducts = [...CATALOG_PRODUCTS, syntheticProduct];
+
+  assert.equal(getBrandById('VOLTA', syntheticBrands)?.nameFa, 'ولتا');
+  assert.equal(getBrandProducts('VOLTA', combinedProducts).length, 1);
+
+  const published = getPublishedBrands(syntheticBrands, combinedProducts);
+  assert.deepEqual(
+    published.map((b) => b.id),
+    ['ZIMA', 'VOLTA'],
+  );
+
+  const caps = getDynamicCapacities(combinedProducts, 'VOLTA');
+  assert.deepEqual(caps, [18]);
+
+  const dims = getDynamicDimensionProfiles(combinedProducts, 'VOLTA');
+  assert.deepEqual(dims, []);
+  assert.equal(getProductDimensionKey(syntheticProduct), null);
+
+  const cats = getDynamicCategories(combinedProducts, 'VOLTA');
+  assert.equal(cats.length, 1);
+  assert.equal(cats[0].id, 'ups');
+
+  const customSearch = filterAndSortProducts(combinedProducts, {
+    ...DEFAULT_CATALOG_FILTERS,
+    searchQuery: 'Backup',
+  });
+  assert.equal(customSearch.length, 1);
+  assert.equal(customSearch[0].id, 'volta-ups-18-vrla');
+
+  const globalMatch = globalSearchSite(
+    'نوا',
+    combinedProducts,
+    KNOWLEDGE_ARTICLES,
+    DOWNLOAD_RESOURCES,
+    syntheticBrands,
+  );
+  assert.equal(globalMatch.brands[0]?.id, 'NOVA');
+
+  const comingSoonCompat = evaluateVehicleCompatibility(
+    combinedProducts,
+    'ایران خودرو',
+    'تارا',
+    '۱۴۰۲',
+    null,
+    'NOVA',
+    'all',
+    null,
+    syntheticBrands,
+  );
+  assert.equal(comingSoonCompat.candidateProducts.length, 0);
+  assert.ok(comingSoonCompat.statusLabelFa.includes('NOVA'));
 });
 
 test('validation helpers validate mobile, serial, tracking codes, optional email, and attachments', () => {
@@ -205,7 +417,7 @@ test('validation helpers validate mobile, serial, tracking codes, optional email
 
 test('vehicle selector never fabricates compatibility or fake ASA products and supports dimensions filter', () => {
   const result = evaluateVehicleCompatibility(
-    ZIMA_CATALOG,
+    CATALOG_PRODUCTS,
     'ایران خودرو',
     'پژو ۲۰۷i',
     '۱۴۰۱ تا ۱۴۰۵',
@@ -216,7 +428,7 @@ test('vehicle selector never fabricates compatibility or fake ASA products and s
   assert.equal(result.candidateProducts.length, 5);
 
   const manual = evaluateVehicleCompatibility(
-    ZIMA_CATALOG,
+    CATALOG_PRODUCTS,
     'ایران خودرو',
     'پژو ۲۰۷i',
     '۱۴۰۱ تا ۱۴۰۵',
@@ -228,7 +440,7 @@ test('vehicle selector never fabricates compatibility or fake ASA products and s
   assert.equal(manual.candidateProducts[0].modelCode, 'SMF56010');
 
   const byDimensions = evaluateVehicleCompatibility(
-    ZIMA_CATALOG,
+    CATALOG_PRODUCTS,
     'ایران خودرو',
     'پژو ۲۰۷i',
     '۱۴۰۱ تا ۱۴۰۵',
@@ -245,7 +457,7 @@ test('vehicle selector never fabricates compatibility or fake ASA products and s
   );
 
   const asaResult = evaluateVehicleCompatibility(
-    ZIMA_CATALOG,
+    CATALOG_PRODUCTS,
     'ایران خودرو',
     'پژو ۲۰۷i',
     '۱۴۰۱ تا ۱۴۰۵',

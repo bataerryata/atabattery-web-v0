@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BatteryProduct } from '../../data/catalog';
+import { UNAVAILABLE_LABEL, type BatteryProduct } from '../../data/catalog';
 import { BatteryMediaFrame } from '../BrandMarks';
 
 interface ProductCardProps {
@@ -15,6 +15,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onViewDetails,
   onAddToCart,
 }) => {
+  const capacityText = typeof product.capacityAh === 'number' ? `${product.capacityAh} Ah` : UNAVAILABLE_LABEL;
+  const ccaText = typeof product.cca === 'number' ? `${product.cca} A` : UNAVAILABLE_LABEL;
+  const weightText =
+    typeof product.weightKg === 'number' ? `${product.weightKg.toFixed(2)} kg` : UNAVAILABLE_LABEL;
+  const dimensionsText = product.dimensions
+    ? `${product.dimensions.length} × ${product.dimensions.width} × ${product.dimensions.height}`
+    : UNAVAILABLE_LABEL;
+
   if (viewMode === 'list') {
     return (
       <article
@@ -31,18 +39,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <span className="text-[#00D2F8] font-semibold">{product.brand}</span>
               <span aria-hidden="true">·</span>
               <span>{product.categoryFa}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-spec" dir="ltr">
-                {product.construction}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-spec" dir="ltr">
-                Type {product.caseType}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-spec" dir="ltr">
-                {product.holdDown}
-              </span>
+              {product.construction && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-spec" dir="ltr">
+                    {product.construction}
+                  </span>
+                </>
+              )}
+              {product.caseType && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-spec" dir="ltr">
+                    Type {product.caseType}
+                  </span>
+                </>
+              )}
+              {product.holdDown && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-spec" dir="ltr">
+                    {product.holdDown}
+                  </span>
+                </>
+              )}
             </div>
 
             <h2 className="text-base sm:text-lg font-bold text-[#F2F6F8] leading-snug transition-colors group-hover:text-[#00D2F8]">
@@ -63,19 +83,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <div>
                 <dt className="text-[10px] text-[#8294A6]">ظرفیت / CCA</dt>
                 <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-                  {product.capacityAh} Ah · {product.cca} A
+                  {typeof product.capacityAh === 'number' && typeof product.cca === 'number'
+                    ? `${product.capacityAh} Ah · ${product.cca} A`
+                    : capacityText}
                 </dd>
               </div>
               <div>
                 <dt className="text-[10px] text-[#8294A6]">ابعاد (mm)</dt>
                 <dd className="font-spec text-[#C4C6CD]" dir="ltr">
-                  {product.dimensions.length}×{product.dimensions.width}×{product.dimensions.height}
+                  {product.dimensions
+                    ? `${product.dimensions.length}×${product.dimensions.width}×${product.dimensions.height}`
+                    : UNAVAILABLE_LABEL}
                 </dd>
               </div>
               <div>
                 <dt className="text-[10px] text-[#8294A6]">وزن</dt>
                 <dd className="font-spec font-semibold text-[#F2F6F8]" dir="ltr">
-                  {product.weightKg.toFixed(2)} kg
+                  {weightText}
                 </dd>
               </div>
             </dl>
@@ -126,14 +150,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span className="text-[#00D2F8] font-semibold">{product.brand}</span>
             <span aria-hidden="true">·</span>
             <span>{product.categoryFa}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-spec" dir="ltr">
-              {product.construction}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-spec" dir="ltr">
-              Type {product.caseType}
-            </span>
+            {product.construction && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-spec" dir="ltr">
+                  {product.construction}
+                </span>
+              </>
+            )}
+            {product.caseType && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-spec" dir="ltr">
+                  Type {product.caseType}
+                </span>
+              </>
+            )}
           </div>
           <h2 className="text-base font-bold text-[#F2F6F8] leading-snug transition-colors group-hover:text-[#00D2F8]">
             {product.nameFa}
@@ -153,26 +185,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="flex items-center justify-between">
             <dt className="text-[#8294A6]">ظرفیت:</dt>
             <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-              {product.capacityAh} Ah
+              {capacityText}
             </dd>
           </div>
           <div className="flex items-center justify-between">
             <dt className="text-[#8294A6]">CCA:</dt>
             <dd className="font-spec font-semibold text-[#F2F6F8]" dir="ltr">
-              {product.cca} A
+              {ccaText}
             </dd>
           </div>
           <div className="flex items-center justify-between">
             <dt className="text-[#8294A6]">وزن:</dt>
             <dd className="font-spec font-semibold text-[#F2F6F8]" dir="ltr">
-              {product.weightKg.toFixed(2)} kg
+              {weightText}
             </dd>
           </div>
           <div className="col-span-2 flex items-center justify-between pt-1 border-t border-[#202D3A]/60">
             <dt className="text-[#8294A6]">ابعاد جدول (mm):</dt>
             <dd className="font-spec text-[11px] text-[#C4C6CD]" dir="ltr">
-              {product.dimensions.length} × {product.dimensions.width} ×{' '}
-              {product.dimensions.height}
+              {dimensionsText}
             </dd>
           </div>
         </dl>

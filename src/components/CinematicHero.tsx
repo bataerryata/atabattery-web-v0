@@ -1,11 +1,78 @@
-import React, { useState } from 'react';
+import React, { Component, Suspense, lazy } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
-import { ASSETS, OFFICIAL_CONTACT } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
+  OFFICIAL_CONTACT,
+  getBrandNamesSummaryFa,
+  getDynamicCapacities,
+} from '../data/catalog';
 import { MOTION_DURATIONS, MOTION_EASE, MOTION_STAGGER } from '../utils/motionTokens';
 import { OfficialAtaLogo } from './BrandMarks';
-import { EnergyPulse, LightSweep, PowerCore } from './motion';
+import { EnergyPulse, PowerCore } from './motion';
 import type { AppRoute } from './Navbar';
+
+const LazyAtaEnergyBlueprint3D = lazy(() =>
+  import('./AtaEnergyBlueprint3D').then((mod) => ({
+    default: mod.AtaEnergyBlueprint3D,
+  })),
+);
+
+const BlueprintViewportFallback: React.FC<{ label?: string }> = ({
+  label = 'در حال آماده‌سازی مدل سه‌بعدی مهندسی آتا باتری...',
+}) => (
+  <div className="space-y-3">
+    <div
+      data-testid="ata-blueprint-fallback"
+      className="relative rounded-2xl overflow-hidden border border-[#00D2F8]/25 bg-[#030B14] ata-blueprint-grid aspect-[16/10] sm:aspect-[16/9] flex items-center justify-center p-6 shadow-[0_24px_60px_rgba(0,0,0,0.8)]"
+    >
+      <div className="text-center space-y-3">
+        <svg
+          viewBox="0 0 420 260"
+          className="w-full max-w-[300px] h-auto mx-auto opacity-80"
+          role="img"
+          aria-label="پیش‌نمای مهندسی باتری ۱۲ ولت آتا باتری"
+        >
+          <rect
+            x="70"
+            y="62"
+            width="280"
+            height="136"
+            rx="8"
+            fill="#091826"
+            stroke="#00D2F8"
+            strokeWidth="1.6"
+          />
+          <rect x="64" y="48" width="292" height="18" rx="4" fill="#11283d" stroke="#00D2F8" />
+          <rect x="96" y="32" width="22" height="16" rx="3" fill="#4de2fa" />
+          <rect x="302" y="32" width="22" height="16" rx="3" fill="#D4AF37" />
+        </svg>
+        <p className="text-[11px] text-[#8294A6]">{label}</p>
+      </div>
+    </div>
+  </div>
+);
+
+class BlueprintErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <BlueprintViewportFallback label="نمای مهندسی دو‌بعدی باتری ۱۲ ولت آتا باتری" />
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface CinematicHeroProps {
   onNavigate: (page: AppRoute) => void;
@@ -13,7 +80,6 @@ interface CinematicHeroProps {
 }
 
 export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onReplayIntro }) => {
-  const [carImgError, setCarImgError] = useState(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   const revealTransition = (delayIndex: number) =>
@@ -64,10 +130,10 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
           <span className="font-semibold text-[#D4AF37]">{OFFICIAL_CONTACT.parentCompanyFa}</span>
           <span aria-hidden="true">·</span>
           <span className="font-spec font-semibold text-[#00D2F8]" dir="ltr">
-            ATA BATTERY
+            {OFFICIAL_CONTACT.businessBrandEn.toUpperCase()}
           </span>
           <span aria-hidden="true">·</span>
-          <span>برندهای تولیدی زیما (ZIMA) و آسا (ASA)</span>
+          <span>برندهای تولیدی {getBrandNamesSummaryFa(BRAND_REGISTRY)}</span>
         </div>
 
         <button
@@ -92,7 +158,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
               transition={revealTransition(0.5)}
               className="flex flex-wrap items-center gap-3"
             >
-              <OfficialAtaLogo size="md" surface="dark" />
+              <OfficialAtaLogo size="md" surface="transparent" />
             </motion.div>
 
             <motion.h1
@@ -111,12 +177,21 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
               transition={revealTransition(2.1)}
               className="text-sm sm:text-base text-[#C4C6CD] leading-relaxed max-w-xl"
             >
-              <strong className="text-[#F2F6F8]">آتا باتری (ATA Battery)</strong> هویت تجاری و واحد
-              تخصصی باتری{' '}
+              <strong className="text-[#F2F6F8]">
+                {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
+              </strong>{' '}
+              هویت تجاری و واحد تخصصی باتری{' '}
               <strong className="text-[#F2F6F8]">{OFFICIAL_CONTACT.parentCompanyFa}</strong> است که
-              محصولات خود را تحت دو برند مستقل <strong className="text-[#00D2F8]">زیما (ZIMA)</strong> و{' '}
-              <strong className="text-[#D4AF37]">آسا (ASA)</strong> برای خودروهای سواری و سنگین عرضه
-              می‌کند.
+              سبد محصولات و برندهای مستقل{' '}
+              {BRAND_REGISTRY.map((b, idx) => (
+                <React.Fragment key={b.id}>
+                  {idx > 0 && ' و '}
+                  <strong style={{ color: b.accentHex }}>
+                    {b.nameFa} ({b.nameEn})
+                  </strong>
+                </React.Fragment>
+              ))}{' '}
+              را برای خودروهای سواری و سنگین عرضه می‌کند.
             </motion.p>
 
             {/* Primary & Secondary CTAs */}
@@ -140,76 +215,64 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
                 onClick={() => onNavigate('catalog')}
                 className="min-h-[44px] px-6 py-3 rounded-md bg-[#001325] border border-[#202D3A] hover:border-[#00D2F8] text-[#F2F6F8] text-sm font-semibold inline-flex items-center gap-2 ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
               >
-                <span>کاتالوگ ZIMA و ASA</span>
+                <span>مشاهده کاتالوگ محصولات</span>
               </button>
             </motion.div>
 
             {/* Grounded factual specs summary */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={revealTransition(3.6)}
-              className="pt-4 border-t border-[#202D3A] grid grid-cols-3 gap-4 max-w-lg"
-            >
-              <div>
-                <div className="text-[11px] text-[#8294A6]">ظرفیت‌های سواری زیما</div>
-                <div className="font-spec text-sm sm:text-base font-bold text-[#F2F6F8] mt-0.5" dir="ltr">
-                  50 – 74 Ah
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8294A6]">ظرفیت‌های سنگین زیما</div>
-                <div className="font-spec text-sm sm:text-base font-bold text-[#F2F6F8] mt-0.5" dir="ltr">
-                  150 · 200 Ah
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-[#8294A6]">ساختار صفحات</div>
-                <div className="text-sm sm:text-base font-bold text-[#D4AF37] mt-0.5">
-                  اکسپند سرب-کلسیم
-                </div>
-              </div>
-            </motion.div>
+            {(() => {
+              const autoCaps = getDynamicCapacities(CATALOG_PRODUCTS, 'all', 'automotive');
+              const heavyCaps = getDynamicCapacities(CATALOG_PRODUCTS, 'all', 'heavy-duty');
+              const autoLabel =
+                autoCaps.length > 1
+                  ? `${autoCaps[0]} – ${autoCaps[autoCaps.length - 1]} Ah`
+                  : autoCaps.length === 1
+                    ? `${autoCaps[0]} Ah`
+                    : '—';
+              const heavyLabel =
+                heavyCaps.length > 0 ? `${heavyCaps.join(' · ')} Ah` : '—';
+              return (
+                <motion.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={revealTransition(3.6)}
+                  className="pt-4 border-t border-[#202D3A] grid grid-cols-3 gap-4 max-w-lg"
+                >
+                  <div>
+                    <div className="text-[11px] text-[#8294A6]">ظرفیت‌های سواری کاتالوگ</div>
+                    <div className="font-spec text-sm sm:text-base font-bold text-[#F2F6F8] mt-0.5" dir="ltr">
+                      {autoLabel}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#8294A6]">ظرفیت‌های سنگین کاتالوگ</div>
+                    <div className="font-spec text-sm sm:text-base font-bold text-[#F2F6F8] mt-0.5" dir="ltr">
+                      {heavyLabel}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#8294A6]">ساختار صفحات</div>
+                    <div className="text-sm sm:text-base font-bold text-[#D4AF37] mt-0.5">
+                      اکسپند سرب-کلسیم
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })()}
           </div>
 
-          {/* Cinematic Supercar Stage */}
+          {/* Animated 3D ATA Energy Blueprint Stage */}
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97, x: -16 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             transition={revealTransition(1.5)}
             className="lg:col-span-6"
           >
-            <div className="relative rounded-xl overflow-hidden border border-[#202D3A] bg-[#030B14] shadow-[0_20px_50px_rgba(0,0,0,0.75)] aspect-[16/10] sm:aspect-[16/9]">
-              <div
-                className="pointer-events-none absolute inset-0 z-10 bg-radial from-[#00D2F8]/20 via-transparent to-transparent hero-beam-pulse"
-                aria-hidden="true"
-              />
-              <LightSweep className="z-10" intervalSeconds={8} />
-
-              {!carImgError ? (
-                <img
-                  src={ASSETS.heroCar}
-                  alt="خودروی سوپراسپرت الکتریکی مشکی با چراغ‌های فیروزه‌ای در استودیوی آتا باتری"
-                  referrerPolicy="no-referrer"
-                  onError={() => setCarImgError(true)}
-                  className="h-full w-full object-cover object-center hero-camera-drift brightness-95 contrast-105"
-                />
-              ) : (
-                <div className="h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#001325] via-[#07111D] to-[#030B14] p-6 text-center">
-                  <span className="font-spec text-2xl font-bold text-[#00D2F8]" dir="ltr">
-                    ATA BATTERY
-                  </span>
-                  <span className="text-xs text-[#8294A6] mt-2">
-                    Ghalb Sanat Jahan · ZIMA &amp; ASA Systems
-                  </span>
-                </div>
-              )}
-
-              <div
-                className="pointer-events-none absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-[#030B14] via-[#030B14]/40 to-transparent z-10"
-                aria-hidden="true"
-              />
-            </div>
+            <BlueprintErrorBoundary>
+              <Suspense fallback={<BlueprintViewportFallback />}>
+                <LazyAtaEnergyBlueprint3D />
+              </Suspense>
+            </BlueprintErrorBoundary>
           </motion.div>
         </div>
       </div>

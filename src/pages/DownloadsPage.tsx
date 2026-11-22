@@ -1,10 +1,15 @@
 import React from 'react';
 import { ArrowLeft, Download, ExternalLink, FileText, PhoneCall } from 'lucide-react';
 import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   DOWNLOAD_RESOURCES,
   OFFICIAL_CATALOG_PDF_URL,
   OFFICIAL_CONTACT,
-  ZIMA_CATALOG,
+  UNAVAILABLE_LABEL,
+  getBrandById,
+  getBrandCodeSummary,
+  type BrandDefinition,
 } from '../data/catalog';
 import { Breadcrumb, StatusBadge } from '../components/ui';
 import type { AppRoute } from '../components/Navbar';
@@ -12,9 +17,16 @@ import type { AppRoute } from '../components/Navbar';
 interface DownloadsPageProps {
   onNavigate: (page: AppRoute, productId?: string) => void;
   onInquireAsa: () => void;
+  onInquireBrand?: (brand: BrandDefinition) => void;
 }
 
-export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInquireAsa }) => {
+export const DownloadsPage: React.FC<DownloadsPageProps> = ({
+  onNavigate,
+  onInquireAsa,
+  onInquireBrand,
+}) => {
+  const brandCodes = getBrandCodeSummary(BRAND_REGISTRY);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
       {/* Header */}
@@ -29,8 +41,8 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInqu
           مرکز دانلود کاتالوگ رسمی و مستندات فنی آتا باتری
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl">
-          فایل رسمی کاتالوگ باتری‌های {OFFICIAL_CONTACT.parentCompanyFa} (آتا باتری · برند زیما) و
-          وضعیت شفاف مستندات فنی برندهای ZIMA و ASA.
+          فایل رسمی کاتالوگ باتری‌های {OFFICIAL_CONTACT.parentCompanyFa} (آتا باتری) و وضعیت شفاف
+          مستندات فنی برندهای {brandCodes}.
         </p>
       </div>
 
@@ -42,9 +54,8 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInqu
             کاتالوگ کامل باتری‌های شرکت قلب صنعت جهان (نسخه رسمی PDF)
           </h2>
           <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-            شامل مشخصات کامل تمامی ۹ مدل رسمی زیما در رده‌های سواری (۵۰ تا ۷۴ آمپر سیلد) و سنگین
-            (۱۵۰ و ۲۰۰ آمپر سیلد و غیرسیلد)، جداول ابعاد قالب، پروفیل‌های پایه و راه‌های ارتباطی
-            رسمی.
+            شامل مشخصات کامل تمامی {CATALOG_PRODUCTS.length} مدل رسمی ثبت‌شده در کاتالوگ فعلی،
+            جداول ابعاد قالب، پروفیل‌های پایه و راه‌های ارتباطی رسمی.
           </p>
         </div>
 
@@ -73,61 +84,78 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInqu
 
       {/* Resource Directory Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {DOWNLOAD_RESOURCES.map((res) => (
-          <article
-            key={res.id}
-            data-testid={`download-resource-${res.id}`}
-            className={`ata-card rounded-xl p-6 flex flex-col justify-between gap-4 ${
-              res.brand === 'ASA' ? 'border-[#D4AF37]/40' : ''
-            }`}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#8294A6] inline-flex items-center gap-1.5">
-                  <FileText className="h-4 w-4 text-[#00D2F8]" aria-hidden="true" />
-                  <span>{res.categoryFa}</span>
-                </span>
-                <StatusBadge tone={res.url ? 'cyan' : 'gold'}>{res.statusFa}</StatusBadge>
+        {DOWNLOAD_RESOURCES.map((res) => {
+          const brandDef = res.brand === 'ATA' ? undefined : getBrandById(res.brand, BRAND_REGISTRY);
+          const isInquiryOnly = !res.url;
+
+          return (
+            <article
+              key={res.id}
+              data-testid={`download-resource-${res.id}`}
+              className="ata-card rounded-xl p-6 flex flex-col justify-between gap-4"
+              style={
+                isInquiryOnly && brandDef
+                  ? { borderColor: `${brandDef.accentHex}66` }
+                  : undefined
+              }
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#8294A6] inline-flex items-center gap-1.5">
+                    <FileText className="h-4 w-4 text-[#00D2F8]" aria-hidden="true" />
+                    <span>{res.categoryFa}</span>
+                  </span>
+                  <StatusBadge tone={res.url ? 'cyan' : 'gold'}>{res.statusFa}</StatusBadge>
+                </div>
+                <h3 className="text-base font-bold text-[#F2F6F8] leading-snug">{res.titleFa}</h3>
+                <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
+                  {res.descriptionFa}
+                </p>
               </div>
-              <h3 className="text-base font-bold text-[#F2F6F8] leading-snug">{res.titleFa}</h3>
-              <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">{res.descriptionFa}</p>
-            </div>
 
-            <div className="pt-4 border-t border-[#202D3A] flex flex-wrap items-center justify-between gap-3">
-              <span className="font-spec text-[11px] text-[#8294A6]" dir="ltr">
-                {res.brand} · {res.fileType}
-              </span>
+              <div className="pt-4 border-t border-[#202D3A] flex flex-wrap items-center justify-between gap-3">
+                <span className="font-spec text-[11px] text-[#8294A6]" dir="ltr">
+                  {res.brand} · {res.fileType}
+                </span>
 
-              {res.url ? (
-                <a
-                  href={res.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[38px] px-4 py-2 rounded-md bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-xs font-bold text-[#00D2F8] inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>دریافت از کاتالوگ رسمی</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onInquireAsa}
-                  className="min-h-[38px] px-4 py-2 rounded-md bg-[#D4AF37] hover:bg-[#E0BE52] text-[#001325] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>استعلام کاتالوگ ASA</span>
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
+                {res.url ? (
+                  <a
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[38px] px-4 py-2 rounded-md bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-xs font-bold text-[#00D2F8] inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>دریافت از کاتالوگ رسمی</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (brandDef && onInquireBrand) {
+                        onInquireBrand(brandDef);
+                      } else {
+                        onInquireAsa();
+                      }
+                    }}
+                    style={brandDef ? { backgroundColor: brandDef.accentHex } : undefined}
+                    className="min-h-[38px] px-4 py-2 rounded-md bg-[#D4AF37] hover:opacity-90 text-[#001325] text-xs font-bold inline-flex items-center gap-1.5 transition-opacity"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>استعلام کاتالوگ {res.brand}</span>
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
-      {/* Quick Spec Sheet Links per ZIMA Model */}
+      {/* Quick Spec Sheet Links per Catalog Model */}
       <div className="ata-card rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-[#F2F6F8]">
-            دسترسی مستقیم به برگه مشخصات آنلاین مدل‌های رسمی زیما (ZIMA)
+            دسترسی مستقیم به برگه مشخصات آنلاین مدل‌های رسمی کاتالوگ
           </h2>
           <button
             type="button"
@@ -140,7 +168,7 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInqu
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {ZIMA_CATALOG.map((p) => (
+          {CATALOG_PRODUCTS.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -150,7 +178,10 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({ onNavigate, onInqu
               <div>
                 <div className="text-xs font-bold text-[#F2F6F8]">{p.shortTitleFa}</div>
                 <div className="text-[11px] text-[#8294A6] font-spec" dir="ltr">
-                  {p.capacityAh} Ah · {p.cca} CCA · {p.construction}
+                  {p.brand} ·{' '}
+                  {typeof p.capacityAh === 'number' ? `${p.capacityAh} Ah` : UNAVAILABLE_LABEL}
+                  {typeof p.cca === 'number' ? ` · ${p.cca} CCA` : ''}
+                  {p.construction ? ` · ${p.construction}` : ''}
                 </div>
               </div>
               <ArrowLeft className="h-3.5 w-3.5 text-[#00D2F8] shrink-0" aria-hidden="true" />

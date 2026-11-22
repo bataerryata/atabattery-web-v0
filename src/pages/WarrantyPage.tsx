@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Info, ShieldCheck } from 'lucide-react';
-import { OFFICIAL_CONTACT, UNAVAILABLE_LABEL } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  OFFICIAL_CONTACT,
+  UNAVAILABLE_LABEL,
+  getBrandNamesSummaryFa,
+} from '../data/catalog';
 import { validateIranianMobile, validateSerialCode } from '../utils/catalogLogic';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
 import { Accordion, Breadcrumb } from '../components/ui';
@@ -11,10 +16,14 @@ interface WarrantyPageProps {
   onNavigate: (page: AppRoute) => void;
 }
 
+const INQUIRY_BRANDS_SUMMARY = getBrandNamesSummaryFa(
+  BRAND_REGISTRY.filter((b) => b.publicationStatus !== 'published'),
+);
+
 const WARRANTY_FAQS = [
   {
-    q: 'مدت گارانتی محصولات زیما و آسا چگونه است؟',
-    a: 'در کاتالوگ رسمی خودروهای سواری زیما (ZIMA)، «۱۴ ماه ضمانت واقعی تعویض» ذکر شده است. مدت ضمانت سری سنگین زیما (۱۵۰ و ۲۰۰ آمپر)، شرایط تفصیلی قرارداد و ضوابط گارانتی برند آسا (ASA) نیازمند استعلام است.',
+    q: `مدت گارانتی محصولات ${getBrandNamesSummaryFa(BRAND_REGISTRY)} چگونه است؟`,
+    a: `در کاتالوگ رسمی خودروهای سواری زیما (ZIMA)، «۱۴ ماه ضمانت واقعی تعویض» ذکر شده است. مدت ضمانت سری سنگین زیما (۱۵۰ و ۲۰۰ آمپر)، شرایط تفصیلی قرارداد و ضوابط گارانتی برندهای استعلامی (${INQUIRY_BRANDS_SUMMARY || 'سایر برندها'}) نیازمند استعلام است.`,
   },
   {
     q: 'آیا استعلام آنلاین شماره سریال در این مرحله فعال است؟',
@@ -60,8 +69,8 @@ export const WarrantyPage: React.FC<WarrantyPageProps> = ({ onNavigate }) => {
           گارانتی و استعلام وضعیت ضمانت آتا باتری ({OFFICIAL_CONTACT.parentCompanyFa})
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl">
-          اطلاعات گارانتی محصولات زیما (ZIMA) و آسا (ASA) با تفکیک دقیق موارد تاییدشده در کاتالوگ از
-          بخش‌های نیازمند استعلام رسمی.
+          اطلاعات گارانتی محصولات برندهای {getBrandNamesSummaryFa(BRAND_REGISTRY)} با تفکیک دقیق
+          موارد تاییدشده در کاتالوگ از بخش‌های نیازمند استعلام رسمی.
         </p>
       </div>
 
@@ -88,12 +97,13 @@ export const WarrantyPage: React.FC<WarrantyPageProps> = ({ onNavigate }) => {
         <div className="ata-card rounded-xl p-6 space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#00D2F8]">
             <Info className="h-4 w-4" aria-hidden="true" />
-            <span>باتری‌های سنگین زیما و محصولات برند آسا (ASA)</span>
+            <span>باتری‌های سنگین و برندهای نیازمند استعلام ({INQUIRY_BRANDS_SUMMARY || 'ASA'})</span>
           </div>
           <h2 className="text-lg font-bold text-[#F2F6F8]">وضعیت ضوابط تفصیلی: {UNAVAILABLE_LABEL}</h2>
           <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-            مدت گارانتی باتری‌های سنگین زیما (۱۵۰ و ۲۰۰ آمپرساعت)، شرایط گارانتی برند آسا (ASA)، و
-            متن کامل آیین‌نامه شرایط ابطال ضمانت در داده‌های فعلی موجود نیست و{' '}
+            مدت گارانتی باتری‌های سنگین زیما (۱۵۰ و ۲۰۰ آمپرساعت)، شرایط گارانتی برندهای فاقد
+            دیتاشیت منتشرشده ({INQUIRY_BRANDS_SUMMARY || 'ASA'}) و متن کامل آیین‌نامه شرایط ابطال
+            ضمانت در داده‌های فعلی موجود نیست و{' '}
             <strong className="text-[#D4AF37]">{UNAVAILABLE_LABEL}</strong> است.
           </p>
         </div>

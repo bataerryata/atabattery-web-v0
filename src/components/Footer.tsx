@@ -1,6 +1,10 @@
 import React from 'react';
 import { Globe, MapPin, Phone, RotateCcw } from 'lucide-react';
-import { OFFICIAL_CONTACT } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  OFFICIAL_CONTACT,
+  getBrandCodeSummary,
+} from '../data/catalog';
 import { AtaLogoMark } from './BrandMarks';
 import type { AppRoute } from './Navbar';
 
@@ -16,17 +20,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#202D3A]">
           {/* Corporate & Product Identity */}
           <div className="space-y-4">
-            <AtaLogoMark />
+            <AtaLogoMark surface="transparent" />
             <p className="leading-relaxed text-[#8294A6]">
               واحد تخصصی باتری{' '}
               <strong className="text-[#F2F6F8] font-semibold">
                 {OFFICIAL_CONTACT.parentCompanyFa}
               </strong>{' '}
               (تأسیس {OFFICIAL_CONTACT.foundedYearFa}، {OFFICIAL_CONTACT.parkOriginFa}) با هویت تجاری{' '}
-              <strong className="text-[#00D2F8] font-semibold">آتا باتری (ATA Battery)</strong>؛
-              تولیدکننده برندهای مستقل{' '}
-              <strong className="text-[#F2F6F8] font-semibold">زیما (ZIMA)</strong> و{' '}
-              <strong className="text-[#D4AF37] font-semibold">آسا (ASA)</strong>.
+              <strong className="text-[#00D2F8] font-semibold">
+                {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
+              </strong>
+              ؛ عرضه‌کننده برندهای مستقل{' '}
+              {BRAND_REGISTRY.map((b, idx) => (
+                <React.Fragment key={b.id}>
+                  {idx > 0 && ' و '}
+                  <strong className="font-semibold" style={{ color: b.accentHex }}>
+                    {b.nameFa} ({b.nameEn})
+                  </strong>
+                </React.Fragment>
+              ))}
+              .
             </p>
             <p className="text-[11px] text-[#8294A6]">
               استاندارد ملی ایران (سری سواری زیما):{' '}
@@ -55,7 +68,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
                   onClick={() => onNavigate('catalog')}
                   className="hover:text-[#00D2F8] transition-colors"
                 >
-                  محصولات ZIMA و ASA
+                  کاتالوگ محصولات ({getBrandCodeSummary(BRAND_REGISTRY)})
                 </button>
               </li>
               <li>
@@ -201,7 +214,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
                 <Globe className="h-4 w-4 text-[#00D2F8] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex flex-wrap gap-x-3 font-spec text-[#F2F6F8]" dir="ltr">
                   {OFFICIAL_CONTACT.websites.map((site) => (
-                    <span key={site}>{site}</span>
+                    <a
+                      key={site}
+                      href={`https://${site}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#00D2F8] hover:underline underline-offset-4 transition-colors"
+                    >
+                      {site}
+                    </a>
                   ))}
                 </div>
               </div>
@@ -219,7 +240,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
             تمامی حقوق مادی و معنوی متعلق به {OFFICIAL_CONTACT.parentCompanyFa} (آتا باتری) است.
           </p>
           <p className="font-spec tracking-wider uppercase" dir="ltr">
-            GHALB SANAT JAHAN · ATA BATTERY · ZIMA &amp; ASA
+            {OFFICIAL_CONTACT.parentCompanyEn} · {OFFICIAL_CONTACT.businessBrandEn} ·{' '}
+            {getBrandCodeSummary(BRAND_REGISTRY, ' · ')}
           </p>
         </div>
       </div>

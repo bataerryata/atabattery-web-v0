@@ -20,12 +20,23 @@ import {
   Truck,
   UserCircle2,
 } from 'lucide-react';
-import { ASSETS, CATALOG_CAPACITIES, DIMENSION_PROFILES } from '../data/catalog';
+import {
+  ASSETS,
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
+  getBrandCodeSummary,
+  getBrandProducts,
+  getDynamicCapacities,
+  getDynamicCategories,
+  getDynamicDimensionProfiles,
+  getPublishedBrands,
+  type BrandDefinition,
+} from '../data/catalog';
 import type { CatalogFilterState } from '../utils/catalogLogic';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
 import { AnnouncementBar } from './ui/AnnouncementBar';
 import { Drawer } from './ui/Drawer';
-import { AtaLogoMark, AsaWordmark, ZimaWordmark } from './BrandMarks';
+import { AtaLogoMark, BrandWordmark } from './BrandMarks';
 
 export type AppRoute =
   | 'home'
@@ -49,6 +60,7 @@ interface NavbarProps {
   onOpenSearch?: () => void;
   onOpenAccount?: () => void;
   onInquireAsa?: () => void;
+  onInquireBrand?: (brand: BrandDefinition) => void;
 }
 
 interface ServiceMenuItem {
@@ -105,7 +117,7 @@ const SERVICE_GROUPS: {
       {
         id: 'contact',
         label: 'استعلام قیمت و موجودی',
-        desc: 'ارتباط مستقیم با واحد فروش برای قیمت روز، موجودی و مشاوره تخصصی ZIMA و ASA',
+        desc: `ارتباط مستقیم با واحد فروش برای قیمت روز، موجودی و مشاوره تخصصی برندهای ${getBrandCodeSummary(BRAND_REGISTRY)}`,
         icon: PhoneCall,
       },
       {
@@ -128,6 +140,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSearch,
   onOpenAccount,
   onInquireAsa,
+  onInquireBrand,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileProductsExpanded, setMobileProductsExpanded] = useState(true);
@@ -236,16 +249,25 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  const handleAsaDirectInquiry = () => {
+  const handleBrandDirectInquiry = (brand: BrandDefinition) => {
     cancelCloseTimer();
     setMobileOpen(false);
     setOpenDesktopMenu(null);
-    if (onInquireAsa) {
+    if (onInquireBrand) {
+      onInquireBrand(brand);
+    } else if (brand.id === 'ASA' && onInquireAsa) {
       onInquireAsa();
     } else {
       onNavigate('contact');
     }
   };
+
+  const publishedBrands = getPublishedBrands(BRAND_REGISTRY, CATALOG_PRODUCTS);
+  const primaryPublishedBrandId = publishedBrands[0]?.id ?? 'all';
+  const allCapacities = getDynamicCapacities(CATALOG_PRODUCTS);
+  const allDimensions = getDynamicDimensionProfiles(CATALOG_PRODUCTS);
+  const allCategories = getDynamicCategories(CATALOG_PRODUCTS);
+  const brandCodeSummary = getBrandCodeSummary(BRAND_REGISTRY);
 
   const isTransparentHeroHeader = currentPage === 'home' && !scrolled && !openDesktopMenu;
   const isServicesRouteActive = ['warranty', 'orders', 'knowledge', 'downloads'].includes(
@@ -267,7 +289,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <AnnouncementBar
           visible={announcementVisible}
           onDismiss={() => setAnnouncementVisible(false)}
-          onAction={() => handlePreset({ brand: 'ZIMA' })}
+          onAction={() => handlePreset({ brand: primaryPublishedBrandId })}
         />
 
         <header
@@ -546,69 +568,105 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="hidden lg:block absolute inset-x-0 top-full border-t border-b border-[rgba(0,210,248,0.16)] bg-[#030B14]/[0.985] backdrop-blur-2xl shadow-[0_28px_70px_rgba(0,0,0,0.86)] z-50"
               >
                 <div className="max-w-7xl mx-auto px-6 lg:px-8 py-7 grid grid-cols-12 gap-6 items-stretch">
-                  {/* Area A: Distinct Product Brands (ZIMA & ASA) */}
+                  {/* Area A: Independent Product Brands from BRAND_REGISTRY */}
                   <div className="col-span-4 space-y-3">
                     <div className="flex items-center justify-between border-b border-[#202D3A]/80 pb-2">
                       <span className="text-xs font-bold text-[#F2F6F8]">برندهای مستقل تولیدی</span>
                       <span className="text-[11px] text-[#8294A6]">شرکت قلب صنعت جهان</span>
                     </div>
 
-                    <div className="space-y-3">
-                      {/* ZIMA Brand Card */}
-                      <button
-                        type="button"
-                        onClick={() => handlePreset({ brand: 'ZIMA', category: 'all', capacityAh: 'all' })}
-                        className="w-full p-3.5 rounded-xl bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/50 hover:bg-[#0D1B2A]/90 text-right transition-colors flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
-                      >
-                        <img
-                          src={ASSETS.automotiveBattery}
-                          alt="باتری خودرویی زیما (ZIMA)"
-                          className="h-14 w-16 rounded-lg object-cover border border-[#202D3A] shrink-0"
-                        />
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#F2F6F8]">زیما · ZIMA</span>
-                            <ZimaWordmark size="sm" />
-                          </div>
-                          <p className="text-[11px] text-[#8294A6] leading-relaxed">
-                            ۹ مدل رسمی سواری (۵۰ تا ۷۴ Ah) و سنگین تجاری (۱۵۰ و ۲۰۰ Ah) با مشخصات
-                            فنی کامل
-                          </p>
-                        </div>
-                      </button>
+                    <div className="space-y-3 max-h-[340px] overflow-y-auto pr-0.5">
+                      {BRAND_REGISTRY.map((brand) => {
+                        const brandProducts = getBrandProducts(brand.id, CATALOG_PRODUCTS);
+                        const hasPublishedCatalog =
+                          brand.publicationStatus === 'published' && brandProducts.length > 0;
+                        const previewImage =
+                          brandProducts.find((p) => Boolean(p.image))?.image ??
+                          ASSETS.automotiveBattery;
 
-                      {/* ASA Brand Card */}
-                      <div className="p-3.5 rounded-xl bg-[#07111D]/90 border border-[#202D3A] hover:border-[#D4AF37]/45 transition-colors space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-[#F2F6F8]">آسا · ASA</span>
-                            <span className="text-[10px] font-semibold text-[#D4AF37] px-2 py-0.5 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/25">
-                              نیازمند استعلام
-                            </span>
+                        if (hasPublishedCatalog) {
+                          return (
+                            <button
+                              key={brand.id}
+                              type="button"
+                              onClick={() =>
+                                handlePreset({
+                                  brand: brand.id,
+                                  category: 'all',
+                                  capacityAh: 'all',
+                                })
+                              }
+                              className="w-full p-3.5 rounded-xl bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/50 hover:bg-[#0D1B2A]/90 text-right transition-colors flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
+                            >
+                              <img
+                                src={previewImage}
+                                alt={`باتری برند ${brand.nameFa} (${brand.nameEn})`}
+                                className="h-14 w-16 rounded-lg object-cover border border-[#202D3A] shrink-0"
+                              />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold text-[#F2F6F8]">
+                                    {brand.nameFa} · {brand.nameEn}
+                                  </span>
+                                  <BrandWordmark brand={brand} size="sm" />
+                                </div>
+                                <p className="text-[11px] text-[#8294A6] leading-relaxed">
+                                  {brandProducts.length} مدل رسمی · {brand.taglineFa}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <div
+                            key={brand.id}
+                            className="p-3.5 rounded-xl bg-[#07111D]/90 border border-[#202D3A] transition-colors space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-[#F2F6F8]">
+                                  {brand.nameFa} · {brand.nameEn}
+                                </span>
+                                <span
+                                  className="text-[10px] font-semibold px-2 py-0.5 rounded border"
+                                  style={{
+                                    color: brand.accentHex,
+                                    backgroundColor: `${brand.accentHex}1A`,
+                                    borderColor: `${brand.accentHex}40`,
+                                  }}
+                                >
+                                  {brand.publicationStatus === 'coming-soon'
+                                    ? 'به‌زودی'
+                                    : 'نیازمند استعلام'}
+                                </span>
+                              </div>
+                              <BrandWordmark brand={brand} size="sm" />
+                            </div>
+                            <p className="text-[11px] text-[#8294A6] leading-relaxed">
+                              {brand.taglineFa}؛ جزئیات مدل‌ها و مشخصات فنی از طریق واحد فروش استعلام
+                              می‌شود.
+                            </p>
+                            <div className="flex items-center gap-2 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handlePreset({ brand: brand.id })}
+                                className="px-2.5 py-1 rounded bg-[#0D1B2A] border border-[#202D3A] hover:border-[#D4AF37]/60 text-[11px] font-semibold text-[#F2F6F8] transition-colors"
+                              >
+                                مشاهده صفحه {brand.nameEn}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleBrandDirectInquiry(brand)}
+                                style={{ backgroundColor: brand.accentHex }}
+                                className="px-2.5 py-1 rounded hover:opacity-90 text-[#001325] text-[11px] font-bold transition-opacity"
+                              >
+                                استعلام مستقیم
+                              </button>
+                            </div>
                           </div>
-                          <AsaWordmark size="sm" />
-                        </div>
-                        <p className="text-[11px] text-[#8294A6] leading-relaxed">
-                          برند مستقل تولیدی شرکت قلب صنعت جهان؛ جزئیات مدل‌ها و مشخصات فنی از طریق
-                          واحد فروش استعلام می‌شود.
-                        </p>
-                        <div className="flex items-center gap-2 pt-0.5">
-                          <button
-                            type="button"
-                            onClick={() => handlePreset({ brand: 'ASA' })}
-                            className="px-2.5 py-1 rounded bg-[#0D1B2A] border border-[#202D3A] hover:border-[#D4AF37]/60 text-[11px] font-semibold text-[#F2F6F8] transition-colors"
-                          >
-                            مشاهده صفحه ASA
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleAsaDirectInquiry}
-                            className="px-2.5 py-1 rounded bg-[#D4AF37] hover:bg-[#E0BE52] text-[#001325] text-[11px] font-bold transition-colors"
-                          >
-                            استعلام مستقیم
-                          </button>
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -639,43 +697,40 @@ export const Navbar: React.FC<NavbarProps> = ({
                             مشاهده کاتالوگ محصولات
                           </span>
                           <span className="block text-[10px] text-[#8294A6] mt-0.5">
-                            نمای کامل ZIMA و ASA
+                            نمای کامل {brandCodeSummary}
                           </span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handlePreset({
-                              brand: 'ZIMA',
-                              category: 'all',
-                              capacityAh: 'all',
-                              construction: 'all',
-                              dimensionsKey: 'all',
-                            })
-                          }
-                          className="p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
-                        >
-                          <span className="block text-xs font-bold text-[#F2F6F8]">
-                            مشاهده باتری‌های زیما
-                          </span>
-                          <span className="block text-[10px] text-[#8294A6] mt-0.5">
-                            ۹ مدل رسمی کاتالوگ
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handlePreset({ brand: 'ASA' })}
-                          className="p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#D4AF37]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
-                        >
-                          <span className="block text-xs font-bold text-[#D4AF37]">
-                            مشاهده محصولات آسا / استعلام
-                          </span>
-                          <span className="block text-[10px] text-[#8294A6] mt-0.5">
-                            دریافت مشخصات از فروش
-                          </span>
-                        </button>
+                        {BRAND_REGISTRY.map((brand) => {
+                          const count = getBrandProducts(brand.id, CATALOG_PRODUCTS).length;
+                          const isPub = brand.publicationStatus === 'published' && count > 0;
+                          return (
+                            <button
+                              key={brand.id}
+                              type="button"
+                              onClick={() =>
+                                handlePreset({
+                                  brand: brand.id,
+                                  category: 'all',
+                                  capacityAh: 'all',
+                                  construction: 'all',
+                                  dimensionsKey: 'all',
+                                })
+                              }
+                              className="p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
+                            >
+                              <span
+                                className="block text-xs font-bold"
+                                style={{ color: isPub ? '#F2F6F8' : brand.accentHex }}
+                              >
+                                {isPub ? `باتری‌های ${brand.nameFa}` : `${brand.nameFa} / استعلام`}
+                              </span>
+                              <span className="block text-[10px] text-[#8294A6] mt-0.5">
+                                {isPub ? `${count} مدل رسمی کاتالوگ` : 'دریافت مشخصات از فروش'}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
 
                       {/* Filter by Battery Type & Construction */}
@@ -685,41 +740,29 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span>فیلتر بر اساس نوع باتری:</span>
                         </span>
                         <div className="grid grid-cols-4 gap-1.5">
+                          {allCategories.slice(0, 2).map((cat) => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() =>
+                                handlePreset({
+                                  brand: 'all',
+                                  category: cat.id,
+                                  construction: 'all',
+                                  capacityAh: 'all',
+                                  dimensionsKey: 'all',
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
+                            >
+                              {cat.shortLabelFa}
+                            </button>
+                          ))}
                           <button
                             type="button"
                             onClick={() =>
                               handlePreset({
-                                brand: 'ZIMA',
-                                category: 'automotive',
-                                construction: 'all',
-                                capacityAh: 'all',
-                                dimensionsKey: 'all',
-                              })
-                            }
-                            className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
-                          >
-                            سواری
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handlePreset({
-                                brand: 'ZIMA',
-                                category: 'heavy-duty',
-                                construction: 'all',
-                                capacityAh: 'all',
-                                dimensionsKey: 'all',
-                              })
-                            }
-                            className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
-                          >
-                            سنگین
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handlePreset({
-                                brand: 'ZIMA',
+                                brand: 'all',
                                 category: 'all',
                                 construction: 'Sealed',
                                 capacityAh: 'all',
@@ -734,7 +777,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             type="button"
                             onClick={() =>
                               handlePreset({
-                                brand: 'ZIMA',
+                                brand: 'all',
                                 category: 'all',
                                 construction: 'non-Sealed',
                                 capacityAh: 'all',
@@ -749,65 +792,69 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
 
                       {/* Filter by Capacity Ah */}
-                      <div className="space-y-1.5">
-                        <span className="block text-[11px] font-semibold text-[#C4C6CD]">
-                          فیلتر بر اساس ظرفیت آمپرساعت:
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {CATALOG_CAPACITIES.map((cap) => (
-                            <button
-                              key={cap}
-                              type="button"
-                              dir="ltr"
-                              onClick={() =>
-                                handlePreset({
-                                  brand: 'ZIMA',
-                                  category: 'all',
-                                  construction: 'all',
-                                  dimensionsKey: 'all',
-                                  capacityAh: cap,
-                                })
-                              }
-                              className="px-2.5 py-1 rounded-md border border-[#202D3A] bg-[#07111D] hover:border-[#00D2F8] hover:bg-[#0D1B2A] font-spec text-[11px] font-bold text-[#F2F6F8] transition-colors"
-                            >
-                              {cap} Ah
-                            </button>
-                          ))}
+                      {allCapacities.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-semibold text-[#C4C6CD]">
+                            فیلتر بر اساس ظرفیت آمپرساعت:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {allCapacities.map((cap) => (
+                              <button
+                                key={cap}
+                                type="button"
+                                dir="ltr"
+                                onClick={() =>
+                                  handlePreset({
+                                    brand: 'all',
+                                    category: 'all',
+                                    construction: 'all',
+                                    dimensionsKey: 'all',
+                                    capacityAh: cap,
+                                  })
+                                }
+                                className="px-2.5 py-1 rounded-md border border-[#202D3A] bg-[#07111D] hover:border-[#00D2F8] hover:bg-[#0D1B2A] font-spec text-[11px] font-bold text-[#F2F6F8] transition-colors"
+                              >
+                                {cap} Ah
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {/* Filter by Dimensions */}
-                      <div className="space-y-1.5">
-                        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#C4C6CD]">
-                          <Ruler className="h-3.5 w-3.5 text-[#00D2F8]" aria-hidden="true" />
-                          <span>فیلتر بر اساس ابعاد (mm):</span>
-                        </span>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {DIMENSION_PROFILES.map((dim) => (
-                            <button
-                              key={dim.key}
-                              type="button"
-                              onClick={() =>
-                                handlePreset({
-                                  brand: 'ZIMA',
-                                  category: 'all',
-                                  construction: 'all',
-                                  capacityAh: 'all',
-                                  dimensionsKey: dim.key,
-                                })
-                              }
-                              className="px-2.5 py-1.5 rounded-md border border-[#202D3A] bg-[#07111D] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-right transition-colors flex items-center justify-between gap-2"
-                            >
-                              <span className="font-spec text-[11px] font-bold text-[#00D2F8]" dir="ltr">
-                                {dim.caseType}
-                              </span>
-                              <span className="font-spec text-[10px] text-[#C4C6CD]" dir="ltr">
-                                {dim.dimensionsMm}
-                              </span>
-                            </button>
-                          ))}
+                      {allDimensions.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#C4C6CD]">
+                            <Ruler className="h-3.5 w-3.5 text-[#00D2F8]" aria-hidden="true" />
+                            <span>فیلتر بر اساس ابعاد (mm):</span>
+                          </span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {allDimensions.map((dim) => (
+                              <button
+                                key={dim.key}
+                                type="button"
+                                onClick={() =>
+                                  handlePreset({
+                                    brand: 'all',
+                                    category: 'all',
+                                    construction: 'all',
+                                    capacityAh: 'all',
+                                    dimensionsKey: dim.key,
+                                  })
+                                }
+                                className="px-2.5 py-1.5 rounded-md border border-[#202D3A] bg-[#07111D] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-right transition-colors flex items-center justify-between gap-2"
+                              >
+                                <span className="font-spec text-[11px] font-bold text-[#00D2F8]" dir="ltr">
+                                  {dim.caseType}
+                                </span>
+                                <span className="font-spec text-[10px] text-[#C4C6CD]" dir="ltr">
+                                  {dim.dimensionsMm}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   </div>
 
@@ -816,7 +863,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div className="space-y-3">
                       <div className="relative h-24 rounded-lg overflow-hidden border border-[#202D3A] bg-[#030B14]">
                         <img
-                          src={ASSETS.heroCar}
+                          src={ASSETS.selectorCar}
                           alt="نمایش خودروی هوشمند آتا باتری"
                           className="h-full w-full object-cover object-center opacity-85"
                         />
@@ -981,7 +1028,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>خانه</span>
             </button>
 
-            {/* Expandable Products Section with Clear ZIMA / ASA Separation */}
+            {/* Expandable Products Section driven by BRAND_REGISTRY */}
             <div className="rounded-xl border border-[#202D3A] bg-[#001325]/60 overflow-hidden">
               <button
                 type="button"
@@ -989,7 +1036,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setMobileProductsExpanded((v) => !v)}
                 className="w-full min-h-[46px] px-3.5 py-2.5 text-right font-semibold text-[#F2F6F8] flex items-center justify-between"
               >
-                <span>محصولات (ZIMA و ASA)</span>
+                <span>محصولات ({brandCodeSummary})</span>
                 <ChevronDown
                   className={`h-4 w-4 transition-transform duration-200 ${
                     mobileProductsExpanded ? 'rotate-180 text-[#00D2F8]' : 'text-[#8294A6]'
@@ -1028,51 +1075,66 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
 
-                      {/* Distinct ZIMA Block */}
-                      <div className="p-2.5 rounded-lg bg-[#07111D] border border-[#00D2F8]/25 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-[#F2F6F8]">برند زیما (ZIMA)</span>
-                          <ZimaWordmark size="sm" />
-                        </div>
-                        <div className="grid grid-cols-1 gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handlePreset({ brand: 'ZIMA', category: 'all' })}
-                            className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#F2F6F8] font-semibold text-right"
-                          >
-                            همه باتری‌های زیما (۹ مدل)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handlePreset({ brand: 'ZIMA', category: 'automotive' })}
-                            className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#C4C6CD] text-right"
-                          >
-                            سری سواری زیما (۵۰ تا ۷۴ Ah)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handlePreset({ brand: 'ZIMA', category: 'heavy-duty' })}
-                            className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#C4C6CD] text-right"
-                          >
-                            سری سنگین زیما (۱۵۰ و ۲۰۰ Ah)
-                          </button>
-                        </div>
-                      </div>
+                      {BRAND_REGISTRY.map((brand) => {
+                        const brandProducts = getBrandProducts(brand.id, CATALOG_PRODUCTS);
+                        const isPublished =
+                          brand.publicationStatus === 'published' && brandProducts.length > 0;
+                        const brandCategories = isPublished
+                          ? getDynamicCategories(CATALOG_PRODUCTS, brand.id)
+                          : [];
 
-                      {/* Distinct ASA Block */}
-                      <div className="p-2.5 rounded-lg bg-[#07111D] border border-[#D4AF37]/30 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-[#D4AF37]">برند آسا (ASA)</span>
-                          <AsaWordmark size="sm" />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handlePreset({ brand: 'ASA' })}
-                          className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#D4AF37] font-semibold text-right"
-                        >
-                          مشاهده وضعیت آسا / استعلام مدل‌ها
-                        </button>
-                      </div>
+                        return (
+                          <div
+                            key={brand.id}
+                            className="p-2.5 rounded-lg bg-[#07111D] border space-y-1.5"
+                            style={{ borderColor: `${brand.accentHex}45` }}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span
+                                className="font-bold"
+                                style={{ color: isPublished ? '#F2F6F8' : brand.accentHex }}
+                              >
+                                برند {brand.nameFa} ({brand.nameEn})
+                              </span>
+                              <BrandWordmark brand={brand} size="sm" />
+                            </div>
+
+                            {isPublished ? (
+                              <div className="grid grid-cols-1 gap-1.5 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handlePreset({ brand: brand.id, category: 'all' })}
+                                  className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#F2F6F8] font-semibold text-right"
+                                >
+                                  همه باتری‌های {brand.nameFa} ({brandProducts.length} مدل)
+                                </button>
+                                {brandCategories.map((cat) => (
+                                  <button
+                                    key={cat.id}
+                                    type="button"
+                                    onClick={() =>
+                                      handlePreset({ brand: brand.id, category: cat.id })
+                                    }
+                                    className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] text-[#C4C6CD] text-right"
+                                  >
+                                    سری {cat.shortLabelFa} {brand.nameFa}
+                                    {cat.rangeHintFa ? ` (${cat.rangeHintFa})` : ''}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handlePreset({ brand: brand.id })}
+                                style={{ color: brand.accentHex }}
+                                className="w-full min-h-[40px] px-3 py-2 rounded bg-[#0D1B2A] font-semibold text-right"
+                              >
+                                مشاهده وضعیت {brand.nameFa} / استعلام مدل‌ها
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </motion.div>
                 )}

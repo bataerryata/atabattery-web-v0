@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Download, Search, Sparkles } from 'lucide-react';
 import {
-  CATALOG_CAPACITIES,
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   DOWNLOAD_RESOURCES,
   KNOWLEDGE_ARTICLES,
-  ZIMA_CATALOG,
+  UNAVAILABLE_LABEL,
+  getBrandProducts,
+  getDynamicCapacities,
+  type BrandDefinition,
 } from '../data/catalog';
 import { globalSearchSite, type CatalogFilterState } from '../utils/catalogLogic';
 import { Modal } from './ui/Modal';
@@ -16,6 +20,7 @@ interface SearchModalProps {
   onNavigate: (page: AppRoute, productId?: string) => void;
   onNavigateCatalogPreset: (preset: Partial<CatalogFilterState>) => void;
   onInquireAsa: () => void;
+  onInquireBrand?: (brand: BrandDefinition) => void;
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
@@ -24,12 +29,32 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   onNavigate,
   onNavigateCatalogPreset,
   onInquireAsa,
+  onInquireBrand,
 }) => {
   const [query, setQuery] = useState('');
 
+  const dynamicCapacities = useMemo(() => getDynamicCapacities(CATALOG_PRODUCTS), []);
+
   const results = useMemo(
-    () => globalSearchSite(query, ZIMA_CATALOG, KNOWLEDGE_ARTICLES, DOWNLOAD_RESOURCES),
+    () =>
+      globalSearchSite(
+        query,
+        CATALOG_PRODUCTS,
+        KNOWLEDGE_ARTICLES,
+        DOWNLOAD_RESOURCES,
+        BRAND_REGISTRY,
+      ),
     [query],
+  );
+
+  const inquiryBrands = useMemo(
+    () =>
+      BRAND_REGISTRY.filter(
+        (b) =>
+          b.publicationStatus !== 'published' ||
+          getBrandProducts(b.id, CATALOG_PRODUCTS).length === 0,
+      ),
+    [],
   );
 
   const handleSelectProduct = (productId: string) => {
@@ -39,15 +64,29 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   const handleCapacityChip = (cap: number) => {
     onClose();
-    onNavigateCatalogPreset({ brand: 'ZIMA', capacityAh: cap });
+    onNavigateCatalogPreset({ brand: 'all', capacityAh: cap });
+  };
+
+  const handleBrandAction = (brand: BrandDefinition) => {
+    onClose();
+    const hasProducts = getBrandProducts(brand.id, CATALOG_PRODUCTS).length > 0;
+    if (brand.publicationStatus === 'published' && hasProducts) {
+      onNavigateCatalogPreset({ brand: brand.id });
+    } else if (onInquireBrand) {
+      onInquireBrand(brand);
+    } else if (brand.id === 'ASA') {
+      onInquireAsa();
+    } else {
+      onNavigateCatalogPreset({ brand: brand.id });
+    }
   };
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="جستجو در کاتالوگ، دانش فنی و مستندات آتا باتری"
-      subtitle="جستجو بر اساس کد مدل (SMF56010 / LM65010)، ظرفیت (Ah)، ابعاد قالب یا مقالات فنی"
+      title="جستجو در کاتالوگ، برندها، دانش فنی و مستندات آتا باتری"
+      subtitle="جستجو بر اساس برند، کد مدل (SMF56010 / LM65010)، ظرفیت (Ah)، ابعاد قالب یا مقالات فنی"
       testId="global-search-modal"
     >
       <div className="space-y-5">
@@ -58,7 +97,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           />
           <input
             type="search"
-            autoFocus
+            data-autofocus="true"
             data-testid="global-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -67,11 +106,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           />
         </div>
 
-        {/* Quick Capacity Shortcuts */}
+        {/* Quick Capacity Shortcuts & Dynamic Inquiry Brands */}
         <div className="space-y-2">
-          <span className="block text-[11px] font-semibold text-[#8294A6]">دسترسی سریع بر اساس ظرفیت ZIMA:</span>
+          <span className="block text-[11px] font-semibold text-[#8294A6]">
+            دسترسی سریع بر اساس ظرفیت کاتالوگ و برندهای استعلامی:
+          </span>
           <div className="flex flex-wrap gap-1.5">
-            {CATALOG_CAPACITIES.map((cap) => (
+            {dynamicCapacities.map((cap) => (
               <button
                 key={cap}
                 type="button"
@@ -82,24 +123,49 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 {cap} Ah
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onInquireAsa();
-              }}
-              className="min-h-[32px] px-3 py-1 rounded border border-[#D4AF37]/45 bg-[#07111D] hover:bg-[#D4AF37]/10 text-xs font-semibold text-[#D4AF37] inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>استعلام برند ASA</span>
-            </button>
+            {inquiryBrands.map((brand) => (
+              <button
+                key={brand.id}
+                type="button"
+                onClick={() => handleBrandAction(brand)}
+                style={{ borderColor: `${brand.accentHex}73`, color: brand.accentHex }}
+                className="min-h-[32px] px-3 py-1 rounded border bg-[#07111D] hover:bg-[#0D1B2A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>استعلام برند {brand.nameEn}</span>
+              </button>
+            ))}
           </div>
         </div>
+
+        {/* Matched Brands */}
+        {query.trim().length > 0 && results.brands.length > 0 && (
+          <div className="space-y-2">
+            <span className="block text-xs font-bold text-[#D4AF37]">برندهای ثبت‌شده</span>
+            <div className="flex flex-wrap gap-2">
+              {results.brands.map((brand) => (
+                <button
+                  key={brand.id}
+                  type="button"
+                  onClick={() => handleBrandAction(brand)}
+                  className="px-3 py-2 rounded-lg bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8] text-right text-xs flex items-center gap-2 transition-colors"
+                >
+                  <span className="font-bold text-[#F2F6F8]">
+                    {brand.nameFa} ({brand.nameEn})
+                  </span>
+                  <span className="text-[11px]" style={{ color: brand.accentHex }}>
+                    {brand.statusFa}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Matched Products */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-[#00D2F8]">محصولات رسمی زیما (ZIMA)</span>
+            <span className="font-bold text-[#00D2F8]">محصولات ثبت‌شده در کاتالوگ</span>
             <button
               type="button"
               onClick={() => {
@@ -115,28 +181,36 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
           {results.products.length === 0 ? (
             <p className="text-xs text-[#8294A6] p-3 rounded-lg bg-[#07111D] border border-[#202D3A]">
-              مدلی با این عبارت در کاتالوگ فعلی ZIMA یافت نشد. برای برند ASA می‌توانید از دکمه استعلام بالا استفاده کنید.
+              مدلی با این عبارت در کاتالوگ منتشرشده فعلی یافت نشد. برای برندهای نیازمند استعلام
+              می‌توانید از دکمه‌های استعلام بالا استفاده کنید.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto">
-              {results.products.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelectProduct(p.id)}
-                  className="p-3 rounded-lg bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8] text-right flex items-center justify-between gap-2 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#F2F6F8] truncate">{p.shortTitleFa}</div>
-                    <div className="text-[11px] text-[#8294A6] font-spec" dir="ltr">
-                      {p.capacityAh} Ah · {p.cca} CCA · Type {p.caseType}
+              {results.products.map((p) => {
+                const capText = typeof p.capacityAh === 'number' ? `${p.capacityAh} Ah` : p.categoryFa;
+                const ccaText = typeof p.cca === 'number' ? `${p.cca} CCA` : UNAVAILABLE_LABEL;
+                const typeText = p.caseType ? `Type ${p.caseType}` : p.brand;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectProduct(p.id)}
+                    className="p-3 rounded-lg bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8] text-right flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#F2F6F8] truncate">
+                        {p.shortTitleFa}
+                      </div>
+                      <div className="text-[11px] text-[#8294A6] font-spec" dir="ltr">
+                        {p.brand} · {capText} · {ccaText} · {typeText}
+                      </div>
                     </div>
-                  </div>
-                  <span className="font-spec text-[11px] font-bold text-[#00D2F8] shrink-0" dir="ltr">
-                    {p.modelCode}
-                  </span>
-                </button>
-              ))}
+                    <span className="font-spec text-[11px] font-bold text-[#00D2F8] shrink-0" dir="ltr">
+                      {p.modelCode}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

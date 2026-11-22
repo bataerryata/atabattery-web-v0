@@ -1,13 +1,36 @@
 import React from 'react';
-import type { BatteryProduct } from '../data/catalog';
+import { UNAVAILABLE_LABEL, type BatteryProduct } from '../data/catalog';
 
 interface BatteryDiagramProps {
   product: BatteryProduct;
 }
 
 export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
-  const { length, width, height, totalHeight } = product.dimensions;
+  const dims = product.dimensions;
   const isHeavy = product.category === 'heavy-duty';
+
+  if (!dims) {
+    return (
+      <div className="ata-card rounded-lg p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202D3A] pb-3">
+          <h3 className="text-sm sm:text-base font-bold text-[#F2F6F8]">
+            نقشه ابعاد و مشخصات هندسی ({product.modelCode})
+          </h3>
+          <span className="font-spec text-xs text-[#D4AF37]" dir="ltr">
+            {product.brand} · {UNAVAILABLE_LABEL}
+          </span>
+        </div>
+        <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
+          نقشه ابعادی دقیق (طول، عرض، ارتفاع و چیدمان قطب) برای این محصول در دیتاشیت فعلی ثبت نشده
+          و نیازمند استعلام از واحد فنی است.
+        </p>
+      </div>
+    );
+  }
+
+  const { length, width, height, totalHeight } = dims;
+  const capLabel =
+    typeof product.capacityAh === 'number' ? `${product.capacityAh} آمپر` : product.categoryFa;
 
   return (
     <div className="ata-card rounded-lg p-5 sm:p-6 space-y-5">
@@ -16,7 +39,8 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
           نقشه بلوپرینت ابعادی و مسیر جریان ({product.modelCode})
         </h3>
         <span className="font-spec text-xs text-[#00D2F8]" dir="ltr">
-          DIN {product.caseType} · Hold-Down {product.holdDown}
+          {product.caseType ? `DIN ${product.caseType}` : product.brand} · Hold-Down{' '}
+          {product.holdDown ?? UNAVAILABLE_LABEL}
         </span>
       </div>
 
@@ -27,7 +51,7 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
             viewBox="0 0 360 220"
             className="w-full max-w-[340px] h-auto"
             role="img"
-            aria-label={`نمودار ابعاد باتری ${product.capacityAh} آمپر با طول ${length}، عرض ${width} و ارتفاع کل ${totalHeight} میلی‌متر`}
+            aria-label={`نمودار ابعاد باتری ${capLabel} با طول ${length}، عرض ${width} و ارتفاع کل ${totalHeight} میلی‌متر`}
           >
             {/* Internal Grid Plate Blueprint Silhouette */}
             <rect
@@ -67,11 +91,7 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
 
             {/* Animated Cyan Energy Flow Circuit inside Blueprint */}
             <path
-              d={
-                isHeavy
-                  ? 'M90 40 V78 H240 V40'
-                  : 'M237 40 V78 H93 V40'
-              }
+              d={isHeavy ? 'M90 40 V78 H240 V40' : 'M237 40 V78 H93 V40'}
               fill="none"
               stroke="#00D2F8"
               strokeWidth="1.5"
@@ -106,12 +126,7 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
 
             {/* Base Hold-Down Flange */}
             {product.holdDown === 'B13' ? (
-              <path
-                d="M52 160 H278 V168 H52 Z"
-                fill="#202D3A"
-                stroke="#D4AF37"
-                strokeWidth="1"
-              />
+              <path d="M52 160 H278 V168 H52 Z" fill="#202D3A" stroke="#D4AF37" strokeWidth="1" />
             ) : (
               <line x1="60" y1="160" x2="270" y2="160" stroke="#8294A6" strokeWidth="1.5" />
             )}
@@ -135,13 +150,7 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
             <line x1="306" y1="28" x2="306" y2="164" stroke="#00D2F8" strokeWidth="1" />
             <line x1="300" y1="28" x2="312" y2="28" stroke="#00D2F8" strokeWidth="1" />
             <line x1="300" y1="164" x2="312" y2="164" stroke="#00D2F8" strokeWidth="1" />
-            <text
-              x="316"
-              y="98"
-              fill="#00D2F8"
-              fontSize="10"
-              fontFamily="Space Grotesk, monospace"
-            >
+            <text x="316" y="98" fill="#00D2F8" fontSize="10" fontFamily="Space Grotesk, monospace">
               TH: {totalHeight}
             </text>
 
@@ -191,13 +200,14 @@ export const BatteryDiagram: React.FC<BatteryDiagramProps> = ({ product }) => {
           <div className="flex items-center justify-between py-2 border-b border-[#202D3A]">
             <span className="text-[#8294A6]">نوع و چیدمان قطب (Terminal)</span>
             <span className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-              {product.terminalType} · Layout {product.terminalLayout}
+              {product.terminalType ?? UNAVAILABLE_LABEL} · Layout{' '}
+              {product.terminalLayout ?? UNAVAILABLE_LABEL}
             </span>
           </div>
           <div className="flex items-center justify-between py-2">
             <span className="text-[#8294A6]">پایه نگه‌دارنده (Hold-Down)</span>
             <span className="font-spec font-bold text-[#D4AF37]" dir="ltr">
-              {product.holdDown}
+              {product.holdDown ?? UNAVAILABLE_LABEL}
             </span>
           </div>
           {product.printedSideDimensions && (

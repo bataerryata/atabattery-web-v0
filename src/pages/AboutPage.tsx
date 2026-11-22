@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Award, Building2, Compass, Cpu, Eye, Shield } from 'lucide-react';
-import { ASSETS, BRAND_PROFILES, OFFICIAL_CONTACT } from '../data/catalog';
+import {
+  ASSETS,
+  BRAND_REGISTRY,
+  OFFICIAL_CONTACT,
+  getBrandCodeSummary,
+  getBrandNamesSummaryFa,
+} from '../data/catalog';
 import type { AppRoute } from '../components/Navbar';
-import { AsaWordmark, OfficialAtaLogo, ZimaWordmark } from '../components/BrandMarks';
+import { BrandWordmark, OfficialAtaLogo } from '../components/BrandMarks';
 
 interface AboutPageProps {
   onNavigate: (page: AppRoute) => void;
@@ -28,8 +34,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl leading-relaxed">
           {OFFICIAL_CONTACT.parentCompanyFa} از سال {OFFICIAL_CONTACT.foundedYearFa} فعالیت خود را در{' '}
           {OFFICIAL_CONTACT.parkOriginFa} آغاز کرده و {OFFICIAL_CONTACT.productScopeFa} است. آتا باتری
-          (ATA Battery) هویت تخصصی کسب‌وکار باتری این شرکت و عرضه‌کننده دو برند مستقل زیما (ZIMA) و
-          آسا (ASA) است.
+          (ATA Battery) هویت تخصصی کسب‌وکار باتری این شرکت و عرضه‌کننده برندهای مستقل{' '}
+          {getBrandNamesSummaryFa(BRAND_REGISTRY)} است.
         </p>
       </div>
 
@@ -48,23 +54,26 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
           {OFFICIAL_CONTACT.parentCompanyFa} به عنوان نهاد تولیدی و مهندسی مادر، سبد متنوعی از
           باتری‌های راه‌انداز برای خودروهای سبک و سنگین، موتورسیکلت و سامانه‌های برق اضطراری (UPS)
-          را توسعه داده و محصولات خودرویی خود را از طریق ساختار تجاری{' '}
-          <strong className="text-[#00D2F8]">آتا باتری (ATA Battery)</strong> و دو برند مستقل{' '}
-          <strong className="text-[#F2F6F8]">زیما (ZIMA)</strong> و{' '}
-          <strong className="text-[#D4AF37]">آسا (ASA)</strong> در بازار عرضه می‌کند.
+          را توسعه داده و محصولات خود را از طریق ساختار تجاری{' '}
+          <strong className="text-[#00D2F8]">آتا باتری (ATA Battery)</strong> و برندهای مستقل{' '}
+          <strong className="text-[#F2F6F8]">{getBrandNamesSummaryFa(BRAND_REGISTRY)}</strong> در
+          بازار عرضه می‌کند.
         </p>
       </div>
 
-      {/* Brand Architecture Matrix: ATA Battery -> ZIMA & ASA */}
+      {/* Brand Architecture Matrix: ATA Battery -> BRAND_REGISTRY */}
       <div className="ata-card rounded-xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#202D3A] pb-4">
           <h2 className="text-xl font-bold text-[#F2F6F8]">
             ساختار برندهای کسب‌وکار و محصولات
           </h2>
-          <div className="flex items-center gap-4">
-            <ZimaWordmark size="sm" />
-            <span className="text-[#202D3A]">|</span>
-            <AsaWordmark size="sm" />
+          <div className="flex flex-wrap items-center gap-4">
+            {BRAND_REGISTRY.map((brand, idx) => (
+              <React.Fragment key={brand.id}>
+                {idx > 0 && <span className="text-[#202D3A]">|</span>}
+                <BrandWordmark brand={brand} size="sm" />
+              </React.Fragment>
+            ))}
           </div>
         </div>
 
@@ -76,22 +85,30 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <OfficialAtaLogo size="md" surface="clean" showPersianLabel={false} />
             <h3 className="text-base font-bold text-[#001325]">آتا باتری (ATA Battery)</h3>
             <p className="text-xs sm:text-sm text-[#202D3A]">
-              بازوی تخصصی بازاریابی، فروش، شبکه نمایندگان، طرح تعویض باتری فرسوده و خدمات گارانتی
-              باتری‌های شرکت قلب صنعت جهان.
+              بازوی تخصصی بازاریابی، فروش، شبکه نمایندگان، خرید و تعویض باتری فرسوده تمام برندها
+              و خدمات گارانتی باتری‌های شرکت قلب صنعت جهان.
             </p>
           </div>
 
-          <div className="p-5 rounded-lg bg-[#07111D] border border-[#202D3A] space-y-2">
-            <div className="text-xs font-semibold text-[#00D2F8]">برند تولیدی اول (مستقل)</div>
-            <h3 className="text-base font-bold text-[#F2F6F8]">زیما (ZIMA)</h3>
-            <p className="text-xs sm:text-sm">{BRAND_PROFILES.ZIMA.summaryFa}</p>
-          </div>
-
-          <div className="p-5 rounded-lg bg-[#07111D] border border-[#D4AF37]/40 space-y-2">
-            <div className="text-xs font-semibold text-[#D4AF37]">برند تولیدی دوم (مستقل)</div>
-            <h3 className="text-base font-bold text-[#F2F6F8]">آسا (ASA)</h3>
-            <p className="text-xs sm:text-sm">{BRAND_PROFILES.ASA.summaryFa}</p>
-          </div>
+          {BRAND_REGISTRY.map((brand) => (
+            <div
+              key={brand.id}
+              className="p-5 rounded-lg bg-[#07111D] border space-y-2"
+              style={{ borderColor: `${brand.accentHex}55` }}
+            >
+              <div className="text-xs font-semibold" style={{ color: brand.accentHex }}>
+                {brand.publicationStatus === 'published'
+                  ? 'برند تولیدی فعال با کاتالوگ رسمی'
+                  : brand.publicationStatus === 'coming-soon'
+                    ? 'برند تولیدی در حال توسعه'
+                    : 'برند مستقل (استعلامی)'}
+              </div>
+              <h3 className="text-base font-bold text-[#F2F6F8]">
+                {brand.nameFa} ({brand.nameEn})
+              </h3>
+              <p className="text-xs sm:text-sm">{brand.summaryFa}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -164,7 +181,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('catalog')}
               className="min-h-[42px] px-5 py-2.5 rounded-md bg-[#00D2F8] hover:bg-[#4DE2FA] text-[#001325] text-xs font-bold inline-flex items-center gap-2 transition-colors"
             >
-              <span>مشاهده کاتالوگ محصولات ZIMA و ASA</span>
+              <span>مشاهده کاتالوگ محصولات {getBrandCodeSummary(BRAND_REGISTRY)}</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>

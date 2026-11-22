@@ -1,7 +1,10 @@
-export type ProductBrand = 'ZIMA' | 'ASA';
-export type BatteryCategory = 'automotive' | 'heavy-duty';
-export type BatteryConstruction = 'Sealed' | 'non-Sealed';
-export type CaseType = 'L2' | 'L3' | 'B';
+export type KnownBrandId = 'ZIMA' | 'ASA';
+export type ProductBrand = KnownBrandId | (string & {});
+export type KnownBatteryCategory = 'automotive' | 'heavy-duty';
+export type BatteryCategory = KnownBatteryCategory | (string & {});
+export type BatteryConstruction = 'Sealed' | 'non-Sealed' | (string & {});
+export type CaseType = 'L2' | 'L3' | 'B' | (string & {});
+export type BrandPublicationStatus = 'published' | 'inquiry-only' | 'coming-soon';
 
 export interface BatteryDimensions {
   length: number;
@@ -10,78 +13,103 @@ export interface BatteryDimensions {
   totalHeight: number;
 }
 
+export interface ProductCustomSpec {
+  labelFa: string;
+  value: string;
+  ltr?: boolean;
+}
+
 export interface BatteryProduct {
   id: string;
   brand: ProductBrand;
-  parentCompany: 'شرکت قلب صنعت جهان';
-  businessIdentity: 'ATA Battery';
+  parentCompany: string;
+  businessIdentity: string;
   nameFa: string;
   shortTitleFa: string;
   category: BatteryCategory;
   categoryFa: string;
-  caseType: CaseType;
+  caseType?: CaseType | null;
   modelCode: string;
   modelDuplicateNote?: string;
-  construction: BatteryConstruction;
-  constructionFa: string;
-  voltage: 12;
-  capacityAh: number;
-  cca: number;
+  construction?: BatteryConstruction | null;
+  constructionFa?: string | null;
+  voltage?: number | null;
+  capacityAh?: number | null;
+  cca?: number | null;
   ccaNote?: string;
-  terminalType: string;
-  terminalLayout: string;
-  holdDown: 'B13' | 'B00';
-  dimensions: BatteryDimensions;
+  terminalType?: string | null;
+  terminalLayout?: string | null;
+  holdDown?: 'B13' | 'B00' | (string & {}) | null;
+  dimensions?: BatteryDimensions | null;
   printedSideDimensions?: string;
-  weightKg: number;
-  priceStatus: 'نیازمند استعلام';
-  inventoryStatus: 'نیازمند استعلام';
-  vehicleCompatibilityStatus: 'نیازمند استعلام';
-  warrantyNoteFa: string;
+  weightKg?: number | null;
+  priceStatus: string;
+  inventoryStatus: string;
+  vehicleCompatibilityStatus: string;
+  warrantyNoteFa?: string | null;
   standardRef?: string;
-  image: string;
+  image?: string | null;
   highlightsFa: string[];
   faqs: { q: string; a: string }[];
+  /** Optional custom specification rows for future heterogeneous product lines (UPS, motorcycle, VRLA, etc.) */
+  customSpecs?: ProductCustomSpec[];
+  /** Optional editorial flag to highlight product in homepage brand showcase */
+  featuredInShowcase?: boolean;
 }
 
 export interface HoldDownSpec {
-  code: 'B00' | 'B13' | 'B16' | 'B09' | 'B01';
+  code: 'B00' | 'B13' | 'B16' | 'B09' | 'B01' | (string & {});
   series: string;
   detailsFa: string;
 }
 
-export interface BrandProfile {
+export interface BrandDefinition {
   id: ProductBrand;
+  slug: string;
   nameFa: string;
-  nameEn: ProductBrand;
+  nameEn: string;
+  accentHex: string;
+  /** Number of trailing characters in nameEn highlighted with accentHex when no external SVG mark is set */
+  wordmarkAccentTrailingChars?: number;
+  logoSrc?: string;
   taglineFa: string;
   statusFa: string;
+  publicationStatus: BrandPublicationStatus;
+  supportedCategories: BatteryCategory[];
   catalogCount: number;
   hasCatalogSpecs: boolean;
   summaryFa: string;
+  defaultWarrantyFa?: string;
+  isiriStandard?: string;
+}
+
+/** Backwards-compatible type alias */
+export type BrandProfile = BrandDefinition;
+
+export interface CategoryDefinition {
+  id: BatteryCategory;
+  labelFa: string;
+  shortLabelFa: string;
+  rangeHintFa?: string;
 }
 
 export const UNAVAILABLE_LABEL = 'نیازمند استعلام';
-export const CATALOG_CAPACITIES = [50, 55, 60, 66, 74, 150, 200] as const;
 
 export const ASSETS = {
-  heroCar: '/src/assets/images/hero_electric_supercar_1794909455551.jpg',
-  automotiveBattery: '/src/assets/images/zima_auto_clean_1794909473991.jpg',
-  heavyDutyBattery: '/src/assets/images/zima_hd_clean_1794909474413.jpg',
-  plateTech: '/src/assets/images/plate_tech_clean_1794909474458.jpg',
+  selectorCar: '/src/assets/images/selector_passenger_car_1795339242337.webp',
+  selectorMotorcycle: '/src/assets/images/selector_motorcycle_1795339243055.webp',
+  automotiveBattery: '/src/assets/images/zima_auto_clean_1794909473991.webp',
+  heavyDutyBattery: '/src/assets/images/zima_hd_clean_1794909474413.webp',
+  plateTech: '/src/assets/images/plate_tech_clean_1794909474458.webp',
 } as const;
 
 /**
- * Drop-in configuration for the 5-second full-screen intro video.
- * Keep desktopVideoSrc / mobileVideoSrc as null until clean, watermark-free
- * MP4/WebM assets (<= 5.0s) are placed under public/assets/video/.
- * While null (or on playback error), CinematicIntro runs the continuous
- * octagonal cyan-gold studio fallback stage with the official SVG logo reveal.
+ * Finalized 5-second video-only cinematic intro configuration.
+ * No static poster or car fallback image is used before, during, or after playback.
  */
 export const INTRO_MEDIA = {
-  desktopVideoSrc: null as string | null,
-  mobileVideoSrc: null as string | null,
-  posterSrc: ASSETS.heroCar,
+  desktopVideoSrc: '/assets/aistudio/video_1080p_clean_audio_3a7f65c2.mp4' as string | null,
+  mobileVideoSrc: '/assets/aistudio/video_1080p_clean_audio_3a7f65c2.mp4' as string | null,
   maxDurationMs: 5000,
 } as const;
 
@@ -98,7 +126,6 @@ export const OFFICIAL_CONTACT = {
   officialAtaLogoSrc: '/assets/aistudio/Logo_ata_96f3b9d9.svg' as string,
   /** Header-specific light SVG variant derived from the official vector paths (ice-white + cyan on transparent background) */
   headerLightAtaLogoSrc: '/assets/aistudio/Logo_ata_header_light.svg' as string,
-  productBrands: ['ZIMA', 'ASA'] as const,
   salesPhones: ['09960032373', '09143806550'],
   hqPhones: ['041-33122325', '041-33122321'],
   socialPhones: ['09960032373', '09143806550'],
@@ -107,40 +134,107 @@ export const OFFICIAL_CONTACT = {
   isiriStandard: '7788534005',
 } as const;
 
-export const BRAND_PROFILES: Record<ProductBrand, BrandProfile> = {
-  ZIMA: {
+export const PRODUCT_CATEGORIES: CategoryDefinition[] = [
+  {
+    id: 'automotive',
+    labelFa: 'خودرو سواری',
+    shortLabelFa: 'سواری',
+    rangeHintFa: '۵۰ تا ۷۴ Ah',
+  },
+  {
+    id: 'heavy-duty',
+    labelFa: 'سنگین و تجاری',
+    shortLabelFa: 'سنگین',
+    rangeHintFa: '۱۵۰ و ۲۰۰ Ah',
+  },
+];
+
+export const BRAND_REGISTRY: BrandDefinition[] = [
+  {
     id: 'ZIMA',
+    slug: 'zima',
     nameFa: 'زیما',
     nameEn: 'ZIMA',
+    accentHex: '#00D2F8',
+    wordmarkAccentTrailingChars: 1,
     taglineFa: 'برند تخصصی باتری‌های سواری و سنگین تجاری',
     statusFa: 'کاتالوگ فنی کامل (۹ مدل رسمی)',
+    publicationStatus: 'published',
+    supportedCategories: ['automotive', 'heavy-duty'],
     catalogCount: 9,
     hasCatalogSpecs: true,
     summaryFa:
       'محصولات زیما (ZIMA) در دو رده خودروهای سواری (۵۰ تا ۷۴ آمپرساعت سیلد) و خودروهای سنگین (۱۵۰ و ۲۰۰ آمپرساعت سیلد و غیرسیلد) با فناوری صفحات اکسپند شده سرب-کلسیم و استاندارد ملی ایران ارائه می‌شوند.',
+    defaultWarrantyFa: 'سری سواری: ۱۴ ماه ضمانت تعویض (سایر رده‌ها نیازمند استعلام)',
+    isiriStandard: OFFICIAL_CONTACT.isiriStandard,
   },
-  ASA: {
+  {
     id: 'ASA',
+    slug: 'asa',
     nameFa: 'آسا',
     nameEn: 'ASA',
+    accentHex: '#D4AF37',
+    wordmarkAccentTrailingChars: 1,
     taglineFa: 'برند مستقل باتری تولیدی شرکت قلب صنعت جهان',
     statusFa: 'نیازمند استعلام — کاتالوگ فنی در دست بارگذاری',
+    publicationStatus: 'inquiry-only',
+    supportedCategories: ['automotive', 'heavy-duty'],
     catalogCount: 0,
     hasCatalogSpecs: false,
     summaryFa:
-      'آسا (ASA) یکی از دو برند مستقل محصول تولیدی شرکت قلب صنعت جهان در مجموعه آتا باتری است. در نسخه فعلی، فهرست مدل‌ها، ظرفیت‌ها و دیتاشیت فنی اختصاصی برند آسا ثبت نشده و دریافت اطلاعات دقیق نیازمند استعلام مستقیم از واحد فروش است.',
+      'آسا (ASA) یکی از برندهای مستقل محصول تولیدی شرکت قلب صنعت جهان در مجموعه آتا باتری است. در نسخه فعلی، فهرست مدل‌ها، ظرفیت‌ها و دیتاشیت فنی اختصاصی برند آسا ثبت نشده و دریافت اطلاعات دقیق نیازمند استعلام مستقیم از واحد فروش است.',
   },
+];
+
+export const BRAND_PROFILES: Record<string, BrandDefinition> = Object.fromEntries(
+  BRAND_REGISTRY.map((b) => [b.id, b]),
+);
+
+/**
+ * Company-wide used battery purchasing policy (ATA Battery / Ghalb Sanat Jahan).
+ * Accepts ALL battery brands regardless of whether the customer buys a new battery
+ * or matches a catalog brand. Monetary value is NEVER computed unless an approved
+ * company rate per Ah is explicitly configured.
+ */
+export interface UsedBatteryPurchasePolicy {
+  titleFa: string;
+  headlineFa: string;
+  policyStatementFa: string;
+  expertNoteFa: string;
+  allBrandsAccepted: true;
+  /** Keep null unless company explicitly configures an official rate per Ah in Toman */
+  officialRatePerAhToman: number | null;
+  unconfiguredQuoteLabel: string;
+  newBatteryPriceLabel: string;
+  tradeInCreditLabel: string;
+  payableAmountLabel: string;
+  unknownCapacityLabel: string;
+  otherBrandLabel: string;
+  unknownBrandLabel: string;
+}
+
+export const USED_BATTERY_PURCHASE_POLICY: UsedBatteryPurchasePolicy = {
+  titleFa: 'خرید و تعویض باتری فرسوده (پذیرش تمام برندها)',
+  headlineFa: 'باتری فرسوده خود را با هر برندی بفروشید یا از فاکتور باتری جدید کسر کنید.',
+  policyStatementFa:
+    'باتری فرسوده شما با هر برندی قابل پذیرش است. مبلغ خرید بر اساس ظرفیت آمپرساعت (Ah) و ضوابط کارشناسی شرکت تعیین میشود.',
+  expertNoteFa:
+    'باتری فرسوده شما با هر برندی قابل پذیرش است. مبلغ خرید بر اساس ظرفیت آمپرساعت (Ah) و ضوابط کارشناسی شرکت تعیین میشود.',
+  allBrandsAccepted: true,
+  officialRatePerAhToman: null,
+  unconfiguredQuoteLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
+  newBatteryPriceLabel: 'نیازمند استعلام',
+  tradeInCreditLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
+  payableAmountLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
+  unknownCapacityLabel: 'نامشخص / بررسی توسط کارشناس',
+  otherBrandLabel: 'سایر برندها (برندهای متفرقه داخلی و خارجی)',
+  unknownBrandLabel: 'نامشخص / بدون اطلاع از برند',
 };
 
-export const TRADE_IN_POLICY = {
-  titleFa: 'طرح تعویض باتری فرسوده (تحویل داغی)',
-  headlineFa: 'باتری فرسوده‌ات رو تحویل بده، از مبلغ فاکتور باتری جدید کم کن.',
-  expertNoteFa: 'مبلغ باتری فرسوده پس از بررسی کارشناسی تعیین و از فاکتور نهایی کسر می‌شود.',
-  newBatteryPriceLabel: 'نیازمند استعلام',
-  tradeInCreditLabel: 'در انتظار تأیید کارشناسی',
-  payableAmountLabel: 'نیازمند استعلام (پس از کسر داغی کارشناسی‌شده)',
-  unknownCapacityLabel: 'نمی‌دانم / بررسی توسط کارشناس',
-} as const;
+/** Backwards-compatible alias */
+export const TRADE_IN_POLICY = USED_BATTERY_PURCHASE_POLICY;
+
+export const USED_BATTERY_COMMON_AH_PRESETS = [5, 7, 9, 35, 45, 50, 55, 60, 66, 70, 74, 90, 100, 150, 200] as const;
 
 export const HOLD_DOWN_SPECS: HoldDownSpec[] = [
   { code: 'B00', series: 'NS-B-C/D6', detailsFa: 'پایه تخت بدون لبه گیره‌دار — ویژه قالب‌های سنگین سری B' },
@@ -180,8 +274,13 @@ const HEAVY_DUTY_FAQS = [
   },
 ];
 
-export const ZIMA_CATALOG: BatteryProduct[] = [
-  // ================= AUTOMOTIVE (50, 55, 60, 66, 74 Ah) =================
+/**
+ * Unified central product catalog across all published brands.
+ * Adding a future brand's verified SKUs here automatically integrates them across
+ * catalog filters, search, homepage brand showcase, downloads, and product detail views.
+ */
+export const CATALOG_PRODUCTS: BatteryProduct[] = [
+  // ================= ZIMA AUTOMOTIVE (50, 55, 60, 66, 74 Ah) =================
   {
     id: 'zima-auto-50-smf55010',
     brand: 'ZIMA',
@@ -245,6 +344,7 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     warrantyNoteFa: 'مطابق کاتالوگ سواری زیما: ۱۴ ماه ضمانت تعویض (شرایط تکمیلی نیازمند استعلام)',
     standardRef: 'استاندارد ملی ایران ۷۷۸۸۵۳۴۰۰۵',
     image: ASSETS.automotiveBattery,
+    featuredInShowcase: true,
     highlightsFa: [
       'استارت سریع و مطمئن در شرایط دمایی گرم و سرد',
       'طراحی بهینه شبکه صفحات مقاوم در برابر لرزش و خوردگی',
@@ -350,6 +450,7 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     warrantyNoteFa: 'مطابق کاتالوگ سواری زیما: ۱۴ ماه ضمانت تعویض (شرایط تکمیلی نیازمند استعلام)',
     standardRef: 'استاندارد ملی ایران ۷۷۸۸۵۳۴۰۰۵',
     image: ASSETS.automotiveBattery,
+    featuredInShowcase: true,
     highlightsFa: [
       'بالاترین ظرفیت سری سواری زیما با ۴۸۰ آمپر استارت سرد (CCA)',
       'عملکرد پایدار در خودروهای نیمه‌لوکس و تجهیزات پرمصرف',
@@ -358,7 +459,7 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     faqs: AUTOMOTIVE_FAQS,
   },
 
-  // ================= HEAVY-DUTY (150 & 200 Ah Sealed / non-Sealed) =================
+  // ================= ZIMA HEAVY-DUTY (150 & 200 Ah Sealed / non-Sealed) =================
   {
     id: 'zima-hd-150-lm65010',
     brand: 'ZIMA',
@@ -424,6 +525,7 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     vehicleCompatibilityStatus: UNAVAILABLE_LABEL,
     warrantyNoteFa: UNAVAILABLE_LABEL,
     image: ASSETS.heavyDutyBattery,
+    featuredInShowcase: true,
     highlightsFa: [
       'نسخه سیلد ۱۵۰ آمپرساعت بدون نیاز به بازبینی مداوم الکترولیت',
       'عملکرد پایدار برای ناوگان باری، اتوبوس‌ها و ماشین‌آلات سنگین',
@@ -459,6 +561,7 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     vehicleCompatibilityStatus: UNAVAILABLE_LABEL,
     warrantyNoteFa: UNAVAILABLE_LABEL,
     image: ASSETS.heavyDutyBattery,
+    featuredInShowcase: true,
     highlightsFa: [
       'جریان استارت سرد ۹۵۰ آمپر ویژه پیشرانه‌های دیزلی سنگین',
       'توان مضاعف برای کاربری‌های پیوسته، کشنده‌ها و تجهیزات صنعتی',
@@ -502,6 +605,169 @@ export const ZIMA_CATALOG: BatteryProduct[] = [
     faqs: HEAVY_DUTY_FAQS,
   },
 ];
+
+/** Derived brand-scoped subset retained for legacy helper compatibility */
+export const ZIMA_CATALOG: BatteryProduct[] = CATALOG_PRODUCTS.filter((p) => p.brand === 'ZIMA');
+
+export const CATALOG_CAPACITIES: number[] = Array.from(
+  new Set(
+    CATALOG_PRODUCTS.map((p) => p.capacityAh).filter(
+      (cap): cap is number => typeof cap === 'number' && Number.isFinite(cap),
+    ),
+  ),
+).sort((a, b) => a - b);
+
+export interface DimensionProfile {
+  key: string;
+  labelFa: string;
+  caseType: CaseType;
+  dimensionsMm: string;
+  category: BatteryCategory;
+}
+
+export const DIMENSION_PROFILES: DimensionProfile[] = [
+  {
+    key: '240x175x188',
+    labelFa: 'قالب L2 سواری (۵۰، ۵۵ و ۶۰ آمپر)',
+    caseType: 'L2',
+    dimensionsMm: '240 × 175 × 188 mm',
+    category: 'automotive',
+  },
+  {
+    key: '278x175x188',
+    labelFa: 'قالب L3 سواری (۶۶ و ۷۴ آمپر)',
+    caseType: 'L3',
+    dimensionsMm: '278 × 175 × 188 mm',
+    category: 'automotive',
+  },
+  {
+    key: '513x222x192',
+    labelFa: 'قالب B سنگین غیرسیلد (۱۵۰ و ۲۰۰ آمپر)',
+    caseType: 'B',
+    dimensionsMm: '513 × 222 × 192 mm',
+    category: 'heavy-duty',
+  },
+  {
+    key: '513x222x202',
+    labelFa: 'قالب B سنگین سیلد (۱۵۰ و ۲۰۰ آمپر)',
+    caseType: 'B',
+    dimensionsMm: '513 × 222 × 202 mm',
+    category: 'heavy-duty',
+  },
+];
+
+export function getBrandById(
+  brandId: string,
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+): BrandDefinition | undefined {
+  return brands.find((b) => b.id === brandId);
+}
+
+export function getBrandProducts(
+  brandId: string,
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+): BatteryProduct[] {
+  if (brandId === 'all') return [...products];
+  return products.filter((p) => p.brand === brandId);
+}
+
+export function getPublishedBrands(
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+): BrandDefinition[] {
+  return brands.filter(
+    (b) => b.publicationStatus === 'published' && products.some((p) => p.brand === b.id),
+  );
+}
+
+export function getDynamicCapacities(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  category: string = 'all',
+): number[] {
+  const pool = products.filter(
+    (p) =>
+      (brandId === 'all' || p.brand === brandId) &&
+      (category === 'all' || p.category === category),
+  );
+  return Array.from(
+    new Set(
+      pool
+        .map((p) => p.capacityAh)
+        .filter((cap): cap is number => typeof cap === 'number' && Number.isFinite(cap)),
+    ),
+  ).sort((a, b) => a - b);
+}
+
+export function getDynamicDimensionProfiles(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  category: string = 'all',
+  knownProfiles: readonly DimensionProfile[] = DIMENSION_PROFILES,
+): DimensionProfile[] {
+  const pool = products.filter(
+    (p) =>
+      (brandId === 'all' || p.brand === brandId) &&
+      (category === 'all' || p.category === category),
+  );
+  const seen = new Map<string, DimensionProfile>();
+  for (const item of pool) {
+    if (!item.dimensions) continue;
+    const key = `${item.dimensions.length}x${item.dimensions.width}x${item.dimensions.height}`;
+    if (seen.has(key)) continue;
+    const matchedKnown = knownProfiles.find((d) => d.key === key);
+    if (matchedKnown) {
+      seen.set(key, matchedKnown);
+    } else {
+      seen.set(key, {
+        key,
+        labelFa: `${item.categoryFa}${item.caseType ? ` (${item.caseType})` : ''}`,
+        caseType: item.caseType ?? 'Custom',
+        dimensionsMm: `${item.dimensions.length} × ${item.dimensions.width} × ${item.dimensions.height} mm`,
+        category: item.category,
+      });
+    }
+  }
+  return Array.from(seen.values());
+}
+
+export function getDynamicCategories(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  knownCategories: readonly CategoryDefinition[] = PRODUCT_CATEGORIES,
+): CategoryDefinition[] {
+  const pool = products.filter((p) => brandId === 'all' || p.brand === brandId);
+  const seenIds = new Set<string>(pool.map((p) => p.category));
+  const result: CategoryDefinition[] = [];
+  for (const cat of knownCategories) {
+    if (seenIds.has(cat.id) || pool.length === 0) {
+      result.push(cat);
+      seenIds.delete(cat.id);
+    }
+  }
+  for (const extraId of seenIds) {
+    const sample = pool.find((p) => p.category === extraId);
+    result.push({
+      id: extraId,
+      labelFa: sample?.categoryFa ?? extraId,
+      shortLabelFa: sample?.categoryFa ?? extraId,
+    });
+  }
+  return result;
+}
+
+export function getBrandNamesSummaryFa(
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+): string {
+  return brands.map((b) => `${b.nameFa} (${b.nameEn})`).join(' و ');
+}
+
+export function getBrandCodeSummary(
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+  separator = ' و ',
+): string {
+  return brands.map((b) => b.nameEn).join(separator);
+}
 
 export interface VehicleMakeOption {
   id: string;
@@ -549,6 +815,45 @@ export const VEHICLE_MAKES: VehicleMakeOption[] = [
   },
 ];
 
+export interface MotorcycleMakeOption {
+  id: string;
+  nameFa: string;
+  models: string[];
+}
+
+export const MOTORCYCLE_MAKES: MotorcycleMakeOption[] = [
+  {
+    id: 'honda-style',
+    nameFa: 'هوندا / طرح هندا',
+    models: ['CDI 125 / 150', 'CB / کلیک طرح', 'تورینگ / تریل'],
+  },
+  {
+    id: 'yamaha',
+    nameFa: 'یاماها',
+    models: ['آیروکس (Aerox)', 'NMAX / XMAX', 'MT / R15 / R25'],
+  },
+  {
+    id: 'bajaj-pulsar',
+    nameFa: 'باجاج / پالس',
+    models: ['پالس NS200 / RS200', 'باکسر / دومینار', 'پالس 180 / 220'],
+  },
+  {
+    id: 'kavir-benelli',
+    nameFa: 'کویر / بنلی / کیلویی',
+    models: ['بنلی TNT / Leoncino', 'اسکوترهای شهری', 'تک‌سیلندرهای انژکتوری'],
+  },
+  {
+    id: 'suzuki-kawasaki',
+    nameFa: 'سوزوکی / کاوازاکی',
+    models: ['GSX / V-Strom', 'نینجا / Z', 'سایر مدل‌های اسپرت'],
+  },
+  {
+    id: 'other-moto',
+    nameFa: 'سایر موتورسیکلت‌ها',
+    models: ['اسکوتر برقی / بنزینی', 'موتورسیکلت چهارچرخ (ATV)', 'مدل سفارشی / ناوگان پیک'],
+  },
+];
+
 export const VEHICLE_YEARS = [
   '۱۴۰۱ تا ۱۴۰۵ (2022 - 2026)',
   '۱۳۹۷ تا ۱۴۰۰ (2018 - 2021)',
@@ -558,45 +863,6 @@ export const VEHICLE_YEARS = [
 
 export const OFFICIAL_CATALOG_PDF_URL =
   '/assets/aistudio/______________________________________1__7d1347fe.pdf';
-
-export interface DimensionProfile {
-  key: string;
-  labelFa: string;
-  caseType: CaseType;
-  dimensionsMm: string;
-  category: BatteryCategory;
-}
-
-export const DIMENSION_PROFILES: DimensionProfile[] = [
-  {
-    key: '240x175x188',
-    labelFa: 'قالب L2 سواری (۵۰، ۵۵ و ۶۰ آمپر)',
-    caseType: 'L2',
-    dimensionsMm: '240 × 175 × 188 mm',
-    category: 'automotive',
-  },
-  {
-    key: '278x175x188',
-    labelFa: 'قالب L3 سواری (۶۶ و ۷۴ آمپر)',
-    caseType: 'L3',
-    dimensionsMm: '278 × 175 × 188 mm',
-    category: 'automotive',
-  },
-  {
-    key: '513x222x192',
-    labelFa: 'قالب B سنگین غیرسیلد (۱۵۰ و ۲۰۰ آمپر)',
-    caseType: 'B',
-    dimensionsMm: '513 × 222 × 192 mm',
-    category: 'heavy-duty',
-  },
-  {
-    key: '513x222x202',
-    labelFa: 'قالب B سنگین سیلد (۱۵۰ و ۲۰۰ آمپر)',
-    caseType: 'B',
-    dimensionsMm: '513 × 222 × 202 mm',
-    category: 'heavy-duty',
-  },
-];
 
 export interface KnowledgeArticle {
   id: string;
@@ -624,7 +890,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
       'آلیاژ سرب-کلسیم نرخ مصرف آب و خوددشارژ در حالت توقف خودرو را به حداقل می‌رساند.',
     ],
     relatedActionRoute: 'catalog',
-    relatedActionLabel: 'مشاهده مدل‌های زیما',
+    relatedActionLabel: 'مشاهده مدل‌های کاتالوگ',
   },
   {
     id: 'selection-guide-dimensions-cca',
@@ -669,7 +935,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
       'کند شدن چرخش استارت به‌ویژه در استارت اول صبح یا دماهای پایین.',
       'افت محسوس روشنایی چراغ‌ها هنگام استارت‌زدن یا روشن‌شدن هم‌زمان تجهیزات برقی.',
       'نیاز به استارت‌های پیاپی پس از توقف کوتاه‌مدت یا تغییر شکل ظاهری بدنه در اثر گرمای بیش‌ازحد و شارژ ناهماهنگ دینام.',
-      'در طرح تعویض داغی آتا باتری، ارزیابی سلامت باتری فرسوده توسط کارشناس انجام و از مبلغ فاکتور باتری جدید کسر می‌شود.',
+      USED_BATTERY_PURCHASE_POLICY.policyStatementFa,
     ],
     relatedActionRoute: 'downloads',
     relatedActionLabel: 'مشاهده کاتالوگ رسمی PDF',
@@ -733,4 +999,3 @@ export const DOWNLOAD_RESOURCES: DownloadResource[] = [
     statusFa: UNAVAILABLE_LABEL,
   },
 ];
-

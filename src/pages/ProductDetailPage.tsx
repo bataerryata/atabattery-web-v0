@@ -11,9 +11,12 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   HOLD_DOWN_SPECS,
   OFFICIAL_CATALOG_PDF_URL,
-  ZIMA_CATALOG,
+  UNAVAILABLE_LABEL,
+  getBrandById,
   type BatteryProduct,
 } from '../data/catalog';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
@@ -50,30 +53,82 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [activeTab, setActiveTab] = useState<DetailTab>('specs');
   const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const product = ZIMA_CATALOG.find((p) => p.id === productId) ?? ZIMA_CATALOG[0];
-  const holdDownInfo = HOLD_DOWN_SPECS.find((h) => h.code === product.holdDown);
-  const relatedProducts = ZIMA_CATALOG.filter(
+  const product = CATALOG_PRODUCTS.find((p) => p.id === productId) ?? CATALOG_PRODUCTS[0];
+  const brandDef = getBrandById(product.brand, BRAND_REGISTRY);
+  const holdDownInfo = product.holdDown
+    ? HOLD_DOWN_SPECS.find((h) => h.code === product.holdDown)
+    : undefined;
+  const relatedProducts = CATALOG_PRODUCTS.filter(
     (p) => p.category === product.category && p.id !== product.id,
   ).slice(0, 3);
 
+  const capLabel =
+    typeof product.capacityAh === 'number' ? `${product.capacityAh} Ah` : UNAVAILABLE_LABEL;
+  const ccaLabel = typeof product.cca === 'number' ? `${product.cca} A` : UNAVAILABLE_LABEL;
+  const dimsLabel = product.dimensions
+    ? `${product.dimensions.length} × ${product.dimensions.width} × ${product.dimensions.height} (TH: ${product.dimensions.totalHeight}) mm`
+    : UNAVAILABLE_LABEL;
+
   const specRows: SpecRow[] = [
-    { label: 'شرکت سازنده / هویت تجاری', value: `${product.parentCompany} · ATA Battery`, ltr: false },
-    { label: 'برند محصول', value: product.brand, ltr: true, accent: 'cyan' },
+    {
+      label: 'شرکت سازنده / هویت تجاری',
+      value: `${product.parentCompany} · ${product.businessIdentity}`,
+      ltr: false,
+    },
+    {
+      label: 'برند محصول',
+      value: brandDef ? `${brandDef.nameFa} (${brandDef.nameEn})` : product.brand,
+      ltr: false,
+      accent: 'cyan',
+    },
     { label: 'کد مدل (Model)', value: product.modelCode, ltr: true, accent: 'cyan' },
-    { label: 'تیپ قالب (Type)', value: product.caseType, ltr: true },
-    { label: 'ساختار (Sealed / non-Sealed)', value: product.constructionFa, ltr: false },
-    { label: 'ولتاژ اسمی', value: `${product.voltage} V`, ltr: true },
-    { label: 'ظرفیت (20HR, 25°C)', value: `${product.capacityAh} Ah`, ltr: true },
-    { label: 'آمپر استارت سرد CCA (ISIRI/EN, -18°C)', value: `${product.cca} A`, ltr: true },
-    { label: 'وزن خالص', value: `${product.weightKg.toFixed(2)} kg`, ltr: true },
-    { label: 'نوع قطب (Terminal Type)', value: product.terminalType, ltr: true },
-    { label: 'چیدمان قطب (Terminal Layout)', value: product.terminalLayout, ltr: true },
-    { label: 'پایه نگه‌دارنده (Hold Down)', value: product.holdDown, ltr: true },
+    { label: 'تیپ قالب (Type)', value: product.caseType ?? UNAVAILABLE_LABEL, ltr: Boolean(product.caseType) },
+    { label: 'ساختار (Sealed / non-Sealed)', value: product.constructionFa ?? UNAVAILABLE_LABEL, ltr: false },
+    {
+      label: 'ولتاژ اسمی',
+      value: typeof product.voltage === 'number' ? `${product.voltage} V` : UNAVAILABLE_LABEL,
+      ltr: typeof product.voltage === 'number',
+    },
+    {
+      label: 'ظرفیت (20HR, 25°C)',
+      value: capLabel,
+      ltr: typeof product.capacityAh === 'number',
+    },
+    {
+      label: 'آمپر استارت سرد CCA (ISIRI/EN, -18°C)',
+      value: ccaLabel,
+      ltr: typeof product.cca === 'number',
+    },
+    {
+      label: 'وزن خالص',
+      value: typeof product.weightKg === 'number' ? `${product.weightKg.toFixed(2)} kg` : UNAVAILABLE_LABEL,
+      ltr: typeof product.weightKg === 'number',
+    },
+    {
+      label: 'نوع قطب (Terminal Type)',
+      value: product.terminalType ?? UNAVAILABLE_LABEL,
+      ltr: Boolean(product.terminalType),
+    },
+    {
+      label: 'چیدمان قطب (Terminal Layout)',
+      value: product.terminalLayout ?? UNAVAILABLE_LABEL,
+      ltr: Boolean(product.terminalLayout),
+    },
+    {
+      label: 'پایه نگه‌دارنده (Hold Down)',
+      value: product.holdDown ?? UNAVAILABLE_LABEL,
+      ltr: Boolean(product.holdDown),
+    },
     {
       label: 'ابعاد کلی جدول (L × W × H / T.H)',
-      value: `${product.dimensions.length} × ${product.dimensions.width} × ${product.dimensions.height} (TH: ${product.dimensions.totalHeight}) mm`,
-      ltr: true,
+      value: dimsLabel,
+      ltr: Boolean(product.dimensions),
     },
+    ...(product.customSpecs?.map((cs) => ({
+      label: cs.labelFa,
+      value: cs.value,
+      ltr: Boolean(cs.ltr),
+    })) ?? []),
   ];
 
   return (
@@ -83,8 +138,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         <Breadcrumb
           items={[
             { label: 'خانه', onClick: () => onNavigate('home') },
-            { label: 'محصولات ZIMA و ASA', onClick: () => onNavigate('catalog') },
-            { label: `${product.modelCode} (${product.capacityAh} Ah)`, ltr: true },
+            { label: 'کاتالوگ محصولات', onClick: () => onNavigate('catalog') },
+            {
+              label: `${product.modelCode}${
+                typeof product.capacityAh === 'number' ? ` (${product.capacityAh} Ah)` : ''
+              }`,
+              ltr: true,
+            },
           ]}
         />
 
@@ -135,13 +195,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <span>مستندات و کاتالوگ فنی قابل دانلود</span>
             </div>
             <p className="text-[11px] text-[#8294A6] leading-relaxed">
-              دریافت نسخه رسمی کاتالوگ PDF قلب صنعت جهان (شامل جدول مشخصات و ابعاد سری سواری و
-              سنگین زیما).
+              دریافت نسخه رسمی کاتالوگ PDF قلب صنعت جهان (شامل جدول مشخصات و ابعاد مدل‌های منتشرشده).
             </p>
             <div className="flex flex-wrap gap-2">
               <a
                 href={OFFICIAL_CATALOG_PDF_URL}
-                download="Ghalb-Sanat-Jahan-ATA-ZIMA-Catalog.pdf"
+                download="Ghalb-Sanat-Jahan-ATA-Catalog.pdf"
                 className="min-h-[36px] px-3 py-1.5 rounded bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-xs font-semibold text-[#00D2F8] inline-flex items-center gap-1.5 ata-btn-press"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -172,13 +231,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <div className="ata-card rounded-xl p-6 space-y-5">
             <div className="space-y-2">
               <div className="text-xs text-[#8294A6] flex flex-wrap items-center gap-2">
-                <span className="text-[#00D2F8] font-semibold">برند محصول: {product.brand}</span>
+                <span className="text-[#00D2F8] font-semibold">
+                  برند محصول: {brandDef ? `${brandDef.nameFa} (${brandDef.nameEn})` : product.brand}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>رده {product.categoryFa}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-spec" dir="ltr">
-                  {product.capacityAh} Ah
-                </span>
+                {typeof product.capacityAh === 'number' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-spec" dir="ltr">
+                      {product.capacityAh} Ah
+                    </span>
+                  </>
+                )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">{product.nameFa}</h1>
               {product.modelDuplicateNote && (
@@ -203,7 +268,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="p-3.5 rounded-lg bg-[#07111D] border border-[#202D3A]">
                 <span className="block text-[11px] text-[#8294A6]">جریان استارت سرد (CCA)</span>
                 <span className="font-spec text-sm font-bold text-[#00D2F8] mt-1 block" dir="ltr">
-                  {product.cca} A (-18°C)
+                  {typeof product.cca === 'number' ? `${product.cca} A (-18°C)` : UNAVAILABLE_LABEL}
                 </span>
               </div>
             </div>
@@ -303,11 +368,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       فهرست تاییدشده خودروهای سازگار برای این مدل در داده‌های فعلی ثبت نشده است.
                       پیش از نصب، تطبیق قالب (
                       <span className="font-spec" dir="ltr">
-                        {product.caseType}
+                        {product.caseType ?? UNAVAILABLE_LABEL}
                       </span>
                       )، پایه{' '}
                       <span className="font-spec" dir="ltr">
-                        {product.holdDown}
+                        {product.holdDown ?? UNAVAILABLE_LABEL}
                       </span>{' '}
                       و چیدمان قطب توسط کارشناس بررسی می‌گردد.
                     </p>
@@ -318,7 +383,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                       <span>اطلاعات گارانتی و استاندارد</span>
                     </div>
-                    <p className="text-xs text-[#C4C6CD] leading-relaxed">{product.warrantyNoteFa}</p>
+                    <p className="text-xs text-[#C4C6CD] leading-relaxed">
+                      {product.warrantyNoteFa ?? brandDef?.defaultWarrantyFa ?? UNAVAILABLE_LABEL}
+                    </p>
                     {product.standardRef && (
                       <p className="text-[11px] text-[#8294A6]">{product.standardRef}</p>
                     )}
@@ -326,12 +393,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
                   <div className="ata-card rounded-xl p-5 space-y-2">
                     <div className="text-xs font-semibold text-[#00D2F8]">
-                      اطلاعات فنی پایه نگه‌دارنده (<span className="font-spec" dir="ltr">{product.holdDown}</span>)
+                      اطلاعات فنی پایه نگه‌دارنده (
+                      <span className="font-spec" dir="ltr">
+                        {product.holdDown ?? UNAVAILABLE_LABEL}
+                      </span>
+                      )
                     </div>
                     <p className="text-xs text-[#C4C6CD] leading-relaxed">
                       {holdDownInfo
                         ? `${holdDownInfo.detailsFa} (سری ${holdDownInfo.series})`
-                        : 'مطابق استاندارد ابعادی کاتالوگ رسمی زیما'}
+                        : 'مطابق استاندارد ابعادی کاتالوگ رسمی محصول'}
                     </p>
                   </div>
                 </motion.div>
@@ -353,21 +424,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       </ScrollReveal>
 
       {/* Expandable FAQ */}
-      <ScrollReveal className="ata-card rounded-xl p-6 space-y-4">
-        <h2 className="text-lg font-bold text-[#F2F6F8]">پرسش‌های متداول فنی این محصول</h2>
-        <Accordion
-          items={product.faqs.map((faq) => ({
-            title: faq.q,
-            content: faq.a,
-          }))}
-          defaultOpenIndex={0}
-        />
-      </ScrollReveal>
+      {product.faqs.length > 0 && (
+        <ScrollReveal className="ata-card rounded-xl p-6 space-y-4">
+          <h2 className="text-lg font-bold text-[#F2F6F8]">پرسش‌های متداول فنی این محصول</h2>
+          <Accordion
+            items={product.faqs.map((faq) => ({
+              title: faq.q,
+              content: faq.a,
+            }))}
+            defaultOpenIndex={0}
+          />
+        </ScrollReveal>
+      )}
 
       {/* Related Catalog Models */}
       {relatedProducts.length > 0 && (
         <ScrollReveal className="space-y-4">
-          <h2 className="text-lg font-bold text-[#F2F6F8]">سایر مدل‌های هم‌رده در کاتالوگ ZIMA</h2>
+          <h2 className="text-lg font-bold text-[#F2F6F8]">سایر مدل‌های هم‌رده در کاتالوگ</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {relatedProducts.map((rel) => (
               <div
@@ -376,7 +449,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               >
                 <div className="space-y-1">
                   <div className="font-spec text-xs text-[#00D2F8]" dir="ltr">
-                    {rel.modelCode} · {rel.capacityAh} Ah
+                    {rel.brand} · {rel.modelCode}
+                    {typeof rel.capacityAh === 'number' ? ` · ${rel.capacityAh} Ah` : ''}
                   </div>
                   <h3 className="text-sm font-bold text-[#F2F6F8]">{rel.nameFa}</h3>
                 </div>
@@ -394,40 +468,42 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       )}
 
       {/* High-Detail Image Zoom Modal */}
-      <Modal
-        open={zoomOpen}
-        onClose={() => setZoomOpen(false)}
-        title={`نمایش بزرگنمایی‌شده ${product.shortTitleFa}`}
-        subtitle={`کد مدل ${product.modelCode} · ${product.capacityAh} Ah · ${product.construction}`}
-        maxWidthClass="max-w-3xl"
-        testId="product-zoom-modal"
-      >
-        <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-xl border border-[#202D3A] bg-[#030F1B] aspect-[16/10] flex items-center justify-center">
-            <img
-              src={product.image}
-              alt={`${product.nameFa} - نمای بزرگنمایی‌شده`}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#C4C6CD]">
-            <span>
-              ابعاد جدول:{' '}
-              <span className="font-spec text-[#00D2F8]" dir="ltr">
-                {product.dimensions.length} × {product.dimensions.width} ×{' '}
-                {product.dimensions.height} mm
+      {product.image && (
+        <Modal
+          open={zoomOpen}
+          onClose={() => setZoomOpen(false)}
+          title={`نمایش بزرگنمایی‌شده ${product.shortTitleFa}`}
+          subtitle={`برند ${product.brand} · کد مدل ${product.modelCode} · ${capLabel}`}
+          maxWidthClass="max-w-3xl"
+          testId="product-zoom-modal"
+        >
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-xl border border-[#202D3A] bg-[#030F1B] aspect-[16/10] flex items-center justify-center">
+              <img
+                src={product.image}
+                alt={`${product.nameFa} - نمای بزرگنمایی‌شده`}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#C4C6CD]">
+              <span>
+                ابعاد جدول:{' '}
+                <span className="font-spec text-[#00D2F8]" dir="ltr">
+                  {dimsLabel}
+                </span>
               </span>
-            </span>
-            <span>
-              تیپ قالب:{' '}
-              <span className="font-spec text-[#F2F6F8]" dir="ltr">
-                Type {product.caseType} · {product.holdDown}
+              <span>
+                تیپ قالب:{' '}
+                <span className="font-spec text-[#F2F6F8]" dir="ltr">
+                  {product.caseType ? `Type ${product.caseType}` : UNAVAILABLE_LABEL} ·{' '}
+                  {product.holdDown ?? UNAVAILABLE_LABEL}
+                </span>
               </span>
-            </span>
+            </div>
           </div>
-        </div>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 };

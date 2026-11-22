@@ -1,13 +1,11 @@
 export type IntroAct = 1 | 2 | 3 | 4;
-export type IntroPlaybackMode = 'video' | 'fallback-stage' | 'reduced-motion';
+export type IntroPlaybackMode = 'video' | 'skip-to-home' | 'reduced-motion';
 
 export interface IntroMediaConfig {
-  /** Clean, watermark-free desktop MP4/WebM path (<= 5s), or null until provided */
+  /** Clean desktop MP4 path (<= 5s), or null */
   desktopVideoSrc: string | null;
-  /** Lightweight watermark-free mobile MP4/WebM path (<= 5s), or null until provided */
+  /** Clean mobile MP4 path (<= 5s), or null */
   mobileVideoSrc: string | null;
-  /** High-resolution watermark-free poster & fallback keyframe image */
-  posterSrc: string;
   /** Hard maximum duration in milliseconds (strictly capped at 5000ms) */
   maxDurationMs: number;
 }
@@ -22,7 +20,6 @@ export interface IntroMediaSelectionInput {
 export interface IntroMediaSelectionResult {
   mode: IntroPlaybackMode;
   activeVideoSrc: string | null;
-  posterSrc: string;
   maxDurationMs: number;
 }
 
@@ -47,7 +44,6 @@ export function selectIntroMedia({
     return {
       mode: 'reduced-motion',
       activeVideoSrc: null,
-      posterSrc: config.posterSrc,
       maxDurationMs: cappedDuration,
     };
   }
@@ -60,15 +56,14 @@ export function selectIntroMedia({
     return {
       mode: 'video',
       activeVideoSrc: candidateSrc,
-      posterSrc: config.posterSrc,
       maxDurationMs: cappedDuration,
     };
   }
 
+  // Video-only intro rule: on video failure or missing source, skip directly to homepage without static images.
   return {
-    mode: 'fallback-stage',
+    mode: 'skip-to-home',
     activeVideoSrc: null,
-    posterSrc: config.posterSrc,
     maxDurationMs: cappedDuration,
   };
 }

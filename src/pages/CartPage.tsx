@@ -9,7 +9,14 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
-import { ZIMA_CATALOG } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
+  UNAVAILABLE_LABEL,
+  USED_BATTERY_PURCHASE_POLICY,
+  getBrandCodeSummary,
+  type BatteryProduct,
+} from '../data/catalog';
 import {
   buildTradeInInvoiceSummary,
   getTotalCartUnits,
@@ -60,16 +67,19 @@ export const CartPage: React.FC<CartPageProps> = ({
 
   const detailedItems = cart
     .map((ci) => {
-      const product = ZIMA_CATALOG.find((p) => p.id === ci.productId);
+      const product = CATALOG_PRODUCTS.find((p) => p.id === ci.productId);
       return product ? { ...ci, product } : null;
     })
     .filter(
-      (x): x is { productId: string; quantity: number; product: (typeof ZIMA_CATALOG)[number] } =>
-        x !== null,
+      (x): x is { productId: string; quantity: number; product: BatteryProduct } => x !== null,
     );
 
   const totalUnits = getTotalCartUnits(cart);
-  const invoiceSummary = buildTradeInInvoiceSummary(tradeIn);
+  const invoiceSummary = buildTradeInInvoiceSummary(
+    tradeIn,
+    USED_BATTERY_PURCHASE_POLICY,
+    BRAND_REGISTRY,
+  );
 
   const currentStepIndex = useMemo(() => {
     if (orderPreviewSubmitted) return 3;
@@ -138,7 +148,7 @@ export const CartPage: React.FC<CartPageProps> = ({
           icon={ShoppingBag}
           title="سبد خرید شما در حال حاضر خالی است"
           description="برای افزودن باتری‌های خودرویی یا سنگین به سبد درخواست (با امکان پیوست طرح تعویض باتری فرسوده)، به کاتالوگ محصولات یا انتخابگر هوشمند مراجعه کنید."
-          actionLabel="مشاهده کاتالوگ ZIMA و ASA"
+          actionLabel={`مشاهده کاتالوگ ${getBrandCodeSummary(BRAND_REGISTRY)}`}
           onAction={() => onNavigate('catalog')}
           secondaryActionLabel="انتخابگر هوشمند خودرو"
           onSecondaryAction={() => onNavigate('selector')}
@@ -170,8 +180,11 @@ export const CartPage: React.FC<CartPageProps> = ({
                     >
                       <div className="space-y-1">
                         <div className="text-xs font-spec text-[#00D2F8]" dir="ltr">
-                          {product.brand} · {product.modelCode} · {product.capacityAh} Ah ·{' '}
-                          {product.construction}
+                          {product.brand} · {product.modelCode} ·{' '}
+                          {typeof product.capacityAh === 'number'
+                            ? `${product.capacityAh} Ah`
+                            : UNAVAILABLE_LABEL}
+                          {product.construction ? ` · ${product.construction}` : ''}
                         </div>
                         <button
                           type="button"
@@ -455,21 +468,23 @@ export const CartPage: React.FC<CartPageProps> = ({
                       </div>
                       <div>روش: {deliveryMethod === 'dispatch' ? 'هماهنگی ارسال' : 'تحویل حضوری'}</div>
                       <div>
-                        طرح تعویض باتری فرسوده:{' '}
+                        طرح خرید/تعویض باتری فرسوده:{' '}
                         <span className="text-[#D4AF37] font-semibold">
                           {tradeIn.enabled
-                            ? `فعال (رده: ${
+                            ? `${
+                                tradeIn.serviceMode === 'sell-used-only'
+                                  ? 'فروش مستقل داغی'
+                                  : 'تعویض با باتری جدید'
+                              } (برند فرسوده: ${invoiceSummary.usedBrandSummaryFa} · رده: ${
                                 tradeIn.oldCategory === 'automotive'
                                   ? 'سواری'
                                   : tradeIn.oldCategory === 'heavy-duty'
                                     ? 'سنگین'
-                                    : 'نامشخص'
-                              } · ظرفیت: ${
-                                tradeIn.oldCapacityAh === 'unknown'
-                                  ? 'بررسی کارشناسی'
-                                  : `${tradeIn.oldCapacityAh} Ah`
-                              })`
-                            : 'بدون تعویض داغی'}
+                                    : tradeIn.oldCategory === 'motorcycle'
+                                      ? 'موتورسیکلت'
+                                      : 'نامشخص'
+                              } · ظرفیت: ${invoiceSummary.usedCapacitySummaryFa})`
+                            : 'بدون باتری فرسوده'}
                         </span>
                       </div>
                       <div className="pt-1 text-[#00D2F8]">

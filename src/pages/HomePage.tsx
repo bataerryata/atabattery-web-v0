@@ -3,33 +3,39 @@ import {
   ArrowLeft,
   BookOpen,
   Building2,
-  Car,
   CheckCircle2,
   Cpu,
   Download,
   Handshake,
   ShieldCheck,
-  SlidersHorizontal,
 } from 'lucide-react';
 import {
   ASSETS,
-  BRAND_PROFILES,
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   KNOWLEDGE_ARTICLES,
   OFFICIAL_CATALOG_PDF_URL,
   OFFICIAL_CONTACT,
-  ZIMA_CATALOG,
+  UNAVAILABLE_LABEL,
+  getBrandById,
+  getBrandCodeSummary,
+  getBrandNamesSummaryFa,
+  getBrandProducts,
+  getDynamicCapacities,
+  getPublishedBrands,
+  type BrandDefinition,
   type ProductBrand,
 } from '../data/catalog';
 import type { TradeInDraft } from '../utils/catalogLogic';
 import type { AppRoute } from '../components/Navbar';
 import { CinematicHero } from '../components/CinematicHero';
+import { InteractiveVehicleSelector } from '../components/InteractiveVehicleSelector';
 import {
-  AsaInquiryNoticeCard,
-  AsaWordmark,
   BatteryMediaFrame,
+  BrandInquiryNoticeCard,
   BrandSelectorTabs,
+  BrandWordmark,
   CapacityEnergyScale,
-  ZimaWordmark,
 } from '../components/BrandMarks';
 import { TradeInPanel } from '../components/TradeInPanel';
 import { CircuitTrace, RevealGroup, RevealItem, ScrollReveal } from '../components/motion';
@@ -39,6 +45,7 @@ interface HomePageProps {
   onAddToCart: (productId: string) => void;
   onReplayIntro: () => void;
   onInquireAsa: () => void;
+  onInquireBrand?: (brand: BrandDefinition) => void;
   tradeIn: TradeInDraft;
   onChangeTradeIn: (next: TradeInDraft) => void;
   onAddNewBatteryWithTradeIn: (productId: string) => void;
@@ -49,26 +56,54 @@ export const HomePage: React.FC<HomePageProps> = ({
   onAddToCart,
   onReplayIntro,
   onInquireAsa,
+  onInquireBrand,
   tradeIn,
   onChangeTradeIn,
   onAddNewBatteryWithTradeIn,
 }) => {
   const [techImgError, setTechImgError] = useState(false);
-  const [showcaseBrand, setShowcaseBrand] = useState<ProductBrand>('ZIMA');
+  const publishedBrands = useMemo(
+    () => getPublishedBrands(BRAND_REGISTRY, CATALOG_PRODUCTS),
+    [],
+  );
+  const defaultPublishedBrand = publishedBrands[0] ?? BRAND_REGISTRY[0];
+  const [showcaseBrand, setShowcaseBrand] = useState<ProductBrand>(
+    defaultPublishedBrand?.id ?? 'ZIMA',
+  );
   const [showcaseCapacity, setShowcaseCapacity] = useState<number | 'all'>('all');
 
+  const activeBrandDef = useMemo(
+    () => getBrandById(showcaseBrand, BRAND_REGISTRY),
+    [showcaseBrand],
+  );
+  const activeBrandProducts = useMemo(
+    () => getBrandProducts(showcaseBrand, CATALOG_PRODUCTS),
+    [showcaseBrand],
+  );
+  const isActiveBrandPublished = Boolean(
+    activeBrandDef?.publicationStatus === 'published' && activeBrandProducts.length > 0,
+  );
+  const showcaseCapacities = useMemo(
+    () => getDynamicCapacities(CATALOG_PRODUCTS, showcaseBrand),
+    [showcaseBrand],
+  );
+
   const showcasedProducts = useMemo(() => {
-    if (showcaseBrand === 'ASA') return [];
+    if (!isActiveBrandPublished) return [];
     if (showcaseCapacity !== 'all') {
-      return ZIMA_CATALOG.filter((p) => p.capacityAh === showcaseCapacity);
+      return activeBrandProducts.filter((p) => p.capacityAh === showcaseCapacity);
     }
-    return [
-      ZIMA_CATALOG.find((p) => p.id === 'zima-auto-55-smf55510')!,
-      ZIMA_CATALOG.find((p) => p.id === 'zima-auto-74-smf57410')!,
-      ZIMA_CATALOG.find((p) => p.id === 'zima-hd-150-smf65020')!,
-      ZIMA_CATALOG.find((p) => p.id === 'zima-hd-200-lm65010')!,
-    ];
-  }, [showcaseBrand, showcaseCapacity]);
+    const featured = activeBrandProducts.filter((p) => p.featuredInShowcase);
+    return (featured.length > 0 ? featured : activeBrandProducts).slice(0, 4);
+  }, [activeBrandProducts, isActiveBrandPublished, showcaseCapacity]);
+
+  const triggerBrandInquiry = (brand: BrandDefinition) => {
+    if (onInquireBrand) {
+      onInquireBrand(brand);
+    } else {
+      onInquireAsa();
+    }
+  };
 
   return (
     <div>
@@ -127,10 +162,20 @@ export const HomePage: React.FC<HomePageProps> = ({
                 آتا باتری؛ ویترین فناوری، فروش و پشتیبانی ناوگان
               </h2>
               <p className="text-sm text-[#C4C6CD] leading-relaxed">
-                <strong className="text-[#00D2F8]">آتا باتری (ATA Battery)</strong> هویت اصلی و تخصصی
-                حوزه باتری شرکت قلب صنعت جهان در بازار است که فروش، شبکه نمایندگی، خدمات گارانتی و
-                طرح تعویض باتری فرسوده دو برند <strong className="text-[#F2F6F8]">زیما (ZIMA)</strong> و{' '}
-                <strong className="text-[#D4AF37]">آسا (ASA)</strong> را راهبری می‌کند.
+                <strong className="text-[#00D2F8]">
+                  {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
+                </strong>{' '}
+                هویت اصلی و تخصصی حوزه باتری شرکت قلب صنعت جهان در بازار است که فروش، شبکه
+                نمایندگی، خدمات گارانتی و طرح خرید و تعویض باتری فرسوده برندهای{' '}
+                {BRAND_REGISTRY.map((b, idx) => (
+                  <React.Fragment key={b.id}>
+                    {idx > 0 && ' و '}
+                    <strong style={{ color: b.accentHex }}>
+                      {b.nameFa} ({b.nameEn})
+                    </strong>
+                  </React.Fragment>
+                ))}{' '}
+                را راهبری می‌کند.
               </p>
             </div>
             <div className="pt-4 border-t border-[#202D3A] flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -147,60 +192,67 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* 4. Separate Manufactured Product Brands (ZIMA & ASA — Never Merged) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* ZIMA Card */}
-          <div className="ata-card rounded-xl p-6 space-y-4 border-[#00D2F8]/35">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#00D2F8]">برند تولیدی اول</span>
-              <ZimaWordmark size="sm" />
-            </div>
-            <h3 className="text-lg font-bold text-[#F2F6F8]">
-              زیما (ZIMA) — {BRAND_PROFILES.ZIMA.taglineFa}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-              {BRAND_PROFILES.ZIMA.summaryFa}
-            </p>
-            <div className="pt-3 border-t border-[#202D3A] flex items-center justify-between gap-3 text-xs">
-              <span className="text-[#00D2F8] font-semibold">{BRAND_PROFILES.ZIMA.statusFa}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowcaseBrand('ZIMA');
-                  onNavigate('catalog');
-                }}
-                className="font-bold text-[#F2F6F8] hover:text-[#00D2F8] inline-flex items-center gap-1"
+        {/* 4. Separate Manufactured Product Brands (Brand-Independent Registry) */}
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            BRAND_REGISTRY.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+          }`}
+        >
+          {BRAND_REGISTRY.map((brand, idx) => {
+            const brandSkus = getBrandProducts(brand.id, CATALOG_PRODUCTS);
+            const hasPublishedCatalog =
+              brand.publicationStatus === 'published' && brandSkus.length > 0;
+            return (
+              <div
+                key={brand.id}
+                data-testid={`home-brand-card-${brand.id}`}
+                className="ata-card rounded-xl p-6 space-y-4"
+                style={{ borderColor: `${brand.accentHex}59` }}
               >
-                <span>کاتالوگ کامل ZIMA</span>
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {/* ASA Card */}
-          <div className="ata-card rounded-xl p-6 space-y-4 border-[#D4AF37]/35">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#D4AF37]">برند تولیدی دوم</span>
-              <AsaWordmark size="sm" />
-            </div>
-            <h3 className="text-lg font-bold text-[#F2F6F8]">
-              آسا (ASA) — {BRAND_PROFILES.ASA.taglineFa}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-              {BRAND_PROFILES.ASA.summaryFa}
-            </p>
-            <div className="pt-3 border-t border-[#202D3A] flex items-center justify-between gap-3 text-xs">
-              <span className="text-[#D4AF37] font-semibold">{BRAND_PROFILES.ASA.statusFa}</span>
-              <button
-                type="button"
-                onClick={onInquireAsa}
-                className="font-bold text-[#D4AF37] hover:underline inline-flex items-center gap-1"
-              >
-                <span>استعلام محصولات ASA</span>
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold" style={{ color: brand.accentHex }}>
+                    برند مستقل تولیدی {idx + 1}
+                  </span>
+                  <BrandWordmark brand={brand} size="sm" />
+                </div>
+                <h3 className="text-lg font-bold text-[#F2F6F8]">
+                  {brand.nameFa} ({brand.nameEn}) — {brand.taglineFa}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
+                  {brand.summaryFa}
+                </p>
+                <div className="pt-3 border-t border-[#202D3A] flex items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold" style={{ color: brand.accentHex }}>
+                    {brand.statusFa}
+                  </span>
+                  {hasPublishedCatalog ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowcaseBrand(brand.id);
+                        setShowcaseCapacity('all');
+                        onNavigate('catalog');
+                      }}
+                      className="font-bold text-[#F2F6F8] hover:text-[#00D2F8] inline-flex items-center gap-1"
+                    >
+                      <span>کاتالوگ کامل {brand.nameEn}</span>
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => triggerBrandInquiry(brand)}
+                      className="font-bold hover:underline inline-flex items-center gap-1"
+                      style={{ color: brand.accentHex }}
+                    >
+                      <span>استعلام محصولات {brand.nameEn}</span>
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </ScrollReveal>
 
@@ -210,7 +262,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="space-y-2">
               <span className="text-xs font-semibold text-[#00D2F8]">
-                پنجره تعاملی برند و ظرفیت (۵۰ تا ۲۰۰ آمپرساعت)
+                پنجره تعاملی برند و ظرفیت (Ah)
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
                 مقایسه سریع محصولات بر اساس برند و ظرفیت
@@ -220,22 +272,35 @@ export const HomePage: React.FC<HomePageProps> = ({
             <BrandSelectorTabs
               selectedBrand={showcaseBrand}
               includeAll={false}
-              onSelectBrand={(b) => setShowcaseBrand(b === 'ASA' ? 'ASA' : 'ZIMA')}
+              onSelectBrand={(b) => {
+                if (b !== 'all') {
+                  setShowcaseBrand(b);
+                  setShowcaseCapacity('all');
+                }
+              }}
             />
           </div>
 
           <div className="ata-card rounded-xl p-5 sm:p-6">
             <CapacityEnergyScale
               selectedCapacity={showcaseCapacity}
-              disabled={showcaseBrand === 'ASA'}
+              capacities={showcaseCapacities}
+              disabled={!isActiveBrandPublished}
               onSelectCapacity={(cap) => setShowcaseCapacity(cap)}
             />
           </div>
 
-          {showcaseBrand === 'ASA' ? (
-            <AsaInquiryNoticeCard
-              onInquireAsa={onInquireAsa}
-              onSwitchToZima={() => setShowcaseBrand('ZIMA')}
+          {!isActiveBrandPublished && activeBrandDef ? (
+            <BrandInquiryNoticeCard
+              brand={activeBrandDef}
+              onInquireBrand={triggerBrandInquiry}
+              onSwitchToPublishedBrand={() => {
+                if (defaultPublishedBrand) {
+                  setShowcaseBrand(defaultPublishedBrand.id);
+                  setShowcaseCapacity('all');
+                }
+              }}
+              publishedBrand={defaultPublishedBrand}
             />
           ) : (
             <RevealGroup
@@ -245,43 +310,51 @@ export const HomePage: React.FC<HomePageProps> = ({
               {showcasedProducts.map((product) => (
                 <RevealItem key={product.id}>
                   <article className="ata-card ata-card-interactive rounded-lg p-4 flex flex-col justify-between group h-full">
-                  <div className="space-y-4">
-                    <BatteryMediaFrame product={product} />
+                    <div className="space-y-4">
+                      <BatteryMediaFrame product={product} />
 
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] text-[#8294A6] flex items-center gap-1.5">
-                        <span>{product.categoryFa}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-spec" dir="ltr">
-                          {product.construction}
-                        </span>
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] text-[#8294A6] flex items-center gap-1.5">
+                          <span>{product.categoryFa}</span>
+                          {product.construction && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-spec" dir="ltr">
+                                {product.construction}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="text-sm sm:text-base font-bold text-[#F2F6F8] leading-snug">
+                          {product.shortTitleFa}
+                        </h3>
                       </div>
-                      <h3 className="text-sm sm:text-base font-bold text-[#F2F6F8] leading-snug">
-                        {product.shortTitleFa}
-                      </h3>
+
+                      <dl className="grid grid-cols-3 gap-2 pt-2 border-t border-[#202D3A] text-center text-xs">
+                        <div>
+                          <dt className="text-[10px] text-[#8294A6]">ظرفیت</dt>
+                          <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
+                            {typeof product.capacityAh === 'number'
+                              ? `${product.capacityAh} Ah`
+                              : UNAVAILABLE_LABEL}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] text-[#8294A6]">CCA</dt>
+                          <dd className="font-spec font-bold text-[#00D2F8]" dir="ltr">
+                            {typeof product.cca === 'number'
+                              ? `${product.cca} A`
+                              : UNAVAILABLE_LABEL}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] text-[#8294A6]">قالب</dt>
+                          <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
+                            {product.caseType ?? UNAVAILABLE_LABEL}
+                          </dd>
+                        </div>
+                      </dl>
                     </div>
-
-                    <dl className="grid grid-cols-3 gap-2 pt-2 border-t border-[#202D3A] text-center text-xs">
-                      <div>
-                        <dt className="text-[10px] text-[#8294A6]">ظرفیت</dt>
-                        <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-                          {product.capacityAh} Ah
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] text-[#8294A6]">CCA</dt>
-                        <dd className="font-spec font-bold text-[#00D2F8]" dir="ltr">
-                          {product.cca} A
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] text-[#8294A6]">قالب</dt>
-                        <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-                          {product.caseType}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
 
                   <div className="pt-4 mt-4 border-t border-[#202D3A] space-y-3">
                     <div className="flex items-center justify-between text-xs">
@@ -326,44 +399,16 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* 7. Smart Battery Selector Highlight */}
-      <ScrollReveal as="section" variant="scale" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="ata-card rounded-xl p-6 sm:p-10 border-[#00D2F8]/35 bg-gradient-to-l from-[#001325] via-[#07111D] to-[#001325]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00D2F8]">
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                <span>انتخابگر هوشمند و راهنمای انتخاب باتری</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
-                انتخاب دقیق باتری بر اساس خودرو، برند (ZIMA / ASA) یا ظرفیت
-              </h2>
-              <p className="text-sm text-[#C4C6CD] leading-relaxed max-w-2xl">
-                در انتخابگر هوشمند آتا باتری می‌توانید برند مورد نظر، سازنده و مدل خودرو را انتخاب یا
-                مستقیماً بر اساس ظرفیت (<span className="font-spec" dir="ltr">50 Ah</span> تا{' '}
-                <span className="font-spec" dir="ltr">200 Ah</span>) مدل‌های رسمی را مقایسه کنید.
-                برای مواردی که جدول تطبیق قطعی موجود نیست، استعلام مستقیم کارشناس فعال است.
-              </p>
-            </div>
-            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('selector')}
-                className="min-h-[44px] px-6 py-3 rounded-md bg-[#00D2F8] hover:bg-[#4DE2FA] text-[#001325] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <Car className="h-4 w-4" aria-hidden="true" />
-                <span>شروع انتخابگر هوشمند</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('catalog')}
-                className="min-h-[44px] px-6 py-3 rounded-md bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-[#F2F6F8] text-sm font-semibold transition-colors"
-              >
-                جستجو بر اساس کد یا ابعاد
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* 7. Interactive Vehicle Battery Selector (Car & Motorcycle) */}
+      <ScrollReveal as="section" variant="fadeUp" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <InteractiveVehicleSelector
+          variant="homepage"
+          initialVehicleType={null}
+          onNavigate={onNavigate}
+          onAddToCart={onAddToCart}
+          onInquireAsa={onInquireAsa}
+          onInquireBrand={onInquireBrand}
+        />
       </ScrollReveal>
 
       {/* 8. Prominent Old Battery Trade-In Section */}
@@ -451,8 +496,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 همکاری با نمایندگان، عمده‌فروشان و ناوگان‌های سازمانی
               </h2>
               <p className="text-sm text-[#C4C6CD] leading-relaxed">
-                واحد فروش آتا باتری (شرکت قلب صنعت جهان) آماده همکاری در زمینه اخذ عاملیت رسمی
-                برندهای ZIMA و ASA، تامین عمده و سرویس‌دهی به ناوگان‌های حمل‌ونقل سازمانی است.
+                واحد فروش {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.parentCompanyFa})
+                آماده همکاری در زمینه اخذ عاملیت رسمی برندهای{' '}
+                {getBrandCodeSummary(BRAND_REGISTRY)}، تامین عمده و سرویس‌دهی به ناوگان‌های
+                حمل‌ونقل سازمانی است.
               </p>
             </div>
             <div className="pt-4 border-t border-[#202D3A]">
@@ -563,8 +610,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             برای استعلام قیمت روز، موجودی یا ارزیابی باتری فرسوده آماده‌اید؟
           </h2>
           <p className="text-sm text-[#C4C6CD] max-w-2xl mx-auto leading-relaxed">
-            کارشناسان فروش و فنی آتا باتری (شرکت قلب صنعت جهان) پاسخگوی استعلام‌های خرد، عمده و
-            سازمانی برندهای ZIMA و ASA هستند.
+            کارشناسان فروش و فنی {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.parentCompanyFa}
+            ) پاسخگوی استعلام‌های خرد، عمده و سازمانی برندهای{' '}
+            {getBrandNamesSummaryFa(BRAND_REGISTRY)} هستند.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button

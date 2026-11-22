@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, Globe, MapPin, Phone } from 'lucide-react';
-import { OFFICIAL_CONTACT, UNAVAILABLE_LABEL } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  OFFICIAL_CONTACT,
+  UNAVAILABLE_LABEL,
+  getBrandCodeSummary,
+} from '../data/catalog';
 import { validateEmailOptional, validateIranianMobile } from '../utils/catalogLogic';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
 import type { AppRoute } from '../components/Navbar';
@@ -11,10 +16,13 @@ interface ContactPageProps {
   onNavigate: (page: AppRoute) => void;
 }
 
+const BRAND_CODES_SLASH = getBrandCodeSummary(BRAND_REGISTRY, ' / ');
+const BRAND_CODES_FA = getBrandCodeSummary(BRAND_REGISTRY);
+
 const DEPARTMENTS = [
-  'واحد فروش و استعلام قیمت (ZIMA / ASA)',
+  `واحد فروش و استعلام قیمت (${BRAND_CODES_SLASH})`,
   'مشاوره فنی و انتخاب باتری',
-  'ارزیابی و تعویض باتری فرسوده',
+  'ارزیابی و خرید/تعویض باتری فرسوده (تمام برندها)',
   'پشتیبانی و گارانتی',
   'همکاری تجاری و اخذ عاملیت',
   'ناوگان و خرید سازمانی',
@@ -72,8 +80,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '', o
           تماس با {OFFICIAL_CONTACT.parentCompanyFa} — آتا باتری (ATA Battery)
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl">
-          راه‌های ارتباط رسمی مندرج در کاتالوگ برای استعلام قیمت مدل‌های ZIMA و ASA، ارزیابی باتری
-          فرسوده، مشاوره فنی و همکاری‌های تجاری.
+          راه‌های ارتباط رسمی مندرج در کاتالوگ برای استعلام قیمت مدل‌های {BRAND_CODES_FA}، ارزیابی
+          و خرید باتری فرسوده تمام برندها، مشاوره فنی و همکاری‌های تجاری.
         </p>
       </div>
 
@@ -117,7 +125,15 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '', o
                   <span className="text-[#8294A6] block mb-1">وب‌سایت رسمی:</span>
                   <div className="flex flex-wrap gap-x-4 font-spec text-[#F2F6F8]" dir="ltr">
                     {OFFICIAL_CONTACT.websites.map((w) => (
-                      <span key={w}>{w}</span>
+                      <a
+                        key={w}
+                        href={`https://${w}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-[#00D2F8] hover:underline underline-offset-4 transition-colors"
+                      >
+                        {w}
+                      </a>
                     ))}
                   </div>
                 </div>
@@ -139,7 +155,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '', o
           <div className="ata-card rounded-xl p-6 space-y-3 border-[#D4AF37]/40">
             <h2 className="text-sm font-bold text-[#F2F6F8]">امور نمایندگان و خرید عمده</h2>
             <p className="text-xs text-[#C4C6CD] leading-relaxed">
-              برای درخواست اخذ عاملیت فروش برندهای ZIMA و ASA، تامین عمده یا همکاری ناوگان‌های
+              برای درخواست اخذ عاملیت فروش برندهای {BRAND_CODES_FA}، تامین عمده یا همکاری ناوگان‌های
               سازمانی به بخش اختصاصی همکاری تجاری مراجعه نمایید.
             </p>
             <div className="flex flex-wrap gap-2.5 pt-1">

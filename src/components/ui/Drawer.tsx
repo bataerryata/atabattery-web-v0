@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useId, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
+import { useAccessibleOverlay } from '../../utils/overlayA11y';
 
 interface DrawerProps {
   open: boolean;
@@ -25,15 +26,14 @@ export const Drawer: React.FC<DrawerProps> = ({
   testId,
 }) => {
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useAccessibleOverlay({
+    open,
+    onClose,
+    containerRef: drawerRef,
+  });
 
   const hiddenX = side === 'right' ? '100%' : '-100%';
 
@@ -43,11 +43,12 @@ export const Drawer: React.FC<DrawerProps> = ({
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label={title}
+          aria-labelledby={headerSlot ? undefined : titleId}
+          aria-label={headerSlot ? title : undefined}
           data-testid={testId}
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+          exit={{ opacity: 0 }}
           transition={{ duration: prefersReducedMotion ? 0.01 : MOTION_DURATIONS.micro }}
           className="fixed inset-0 z-50 flex bg-[#030B14]/75 backdrop-blur-sm overflow-hidden"
           onClick={(e) => {
@@ -55,6 +56,8 @@ export const Drawer: React.FC<DrawerProps> = ({
           }}
         >
           <motion.div
+            ref={drawerRef}
+            tabIndex={-1}
             initial={prefersReducedMotion ? false : { x: hiddenX }}
             animate={{ x: 0 }}
             exit={prefersReducedMotion ? undefined : { x: hiddenX }}
@@ -63,7 +66,7 @@ export const Drawer: React.FC<DrawerProps> = ({
                 ? { duration: 0.01 }
                 : { duration: MOTION_DURATIONS.drawer, ease: MOTION_EASE.precision }
             }
-            className={`relative w-full max-w-md h-full bg-[#07111D] border-[#202D3A] flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.85)] ${
+            className={`relative w-full max-w-md h-full bg-[#07111D] border-[#202D3A] flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.85)] focus:outline-none ${
               side === 'right' ? 'mr-auto border-r' : 'ml-auto border-l'
             }`}
           >
@@ -72,7 +75,9 @@ export const Drawer: React.FC<DrawerProps> = ({
                 headerSlot
               ) : (
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#F2F6F8]">{title}</h2>
+                  <h2 id={titleId} className="text-sm sm:text-base font-bold text-[#F2F6F8]">
+                    {title}
+                  </h2>
                   {subtitle && <p className="text-[11px] text-[#8294A6] mt-0.5">{subtitle}</p>}
                 </div>
               )}

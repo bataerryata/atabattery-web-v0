@@ -1,13 +1,18 @@
 import {
-  BRAND_PROFILES,
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   TRADE_IN_POLICY,
+  USED_BATTERY_PURCHASE_POLICY,
+  getBrandById,
   type BatteryCategory,
   type BatteryConstruction,
   type BatteryProduct,
+  type BrandDefinition,
   type CaseType,
   type DownloadResource,
   type KnowledgeArticle,
   type ProductBrand,
+  type UsedBatteryPurchasePolicy,
 } from '../data/catalog';
 
 export type SortOption = 'capacity-asc' | 'capacity-desc' | 'cca-desc' | 'weight-asc';
@@ -17,12 +22,12 @@ export interface CatalogFilterState {
   brand: 'all' | ProductBrand;
   category: 'all' | BatteryCategory;
   capacityAh: number | 'all';
-  voltage: 'all' | 12;
+  voltage: 'all' | number;
   construction: 'all' | BatteryConstruction;
   caseType: 'all' | CaseType;
   dimensionsKey?: 'all' | string;
-  compatibilityStatus?: 'all' | 'نیازمند استعلام';
-  priceStockStatus?: 'all' | 'نیازمند استعلام';
+  compatibilityStatus?: 'all' | string;
+  priceStockStatus?: 'all' | string;
   sortBy: SortOption;
 }
 
@@ -31,10 +36,15 @@ export interface CartItem {
   quantity: number;
 }
 
-export type OldBatteryCategory = 'automotive' | 'heavy-duty' | 'unknown';
+export type OldBatteryCategory = 'automotive' | 'heavy-duty' | 'motorcycle' | 'unknown';
+export type UsedBatteryBrandSelection = 'other' | 'unknown' | ProductBrand;
+export type UsedBatteryServiceMode = 'sell-used-only' | 'trade-in-with-new';
 
 export interface TradeInDraft {
   enabled: boolean;
+  serviceMode: UsedBatteryServiceMode;
+  usedBrandSelection: UsedBatteryBrandSelection;
+  usedCustomBrandName: string;
   targetBrand: ProductBrand;
   targetProductId: string;
   oldCategory: OldBatteryCategory;
@@ -45,19 +55,33 @@ export interface TradeInDraft {
 
 export const DEFAULT_TRADE_IN_DRAFT: TradeInDraft = {
   enabled: false,
-  targetBrand: 'ZIMA',
-  targetProductId: 'zima-auto-60-smf56010',
+  serviceMode: 'trade-in-with-new',
+  usedBrandSelection: 'other',
+  usedCustomBrandName: '',
+  targetBrand: BRAND_REGISTRY[0]?.id ?? 'ZIMA',
+  targetProductId: CATALOG_PRODUCTS[2]?.id ?? CATALOG_PRODUCTS[0]?.id ?? '',
   oldCategory: 'automotive',
   oldCapacityAh: 'unknown',
   oldConditionNotes: '',
 };
 
+export interface UsedBatteryQuoteResult {
+  hasCalculatedAmount: boolean;
+  estimatedAmountToman: number | null;
+  quoteStatusFa: string;
+  policyStatementFa: string;
+}
+
 export interface TradeInInvoiceSummary {
   tradeInAttached: boolean;
-  newBatteryPriceStatus: typeof TRADE_IN_POLICY.newBatteryPriceLabel;
+  serviceMode: UsedBatteryServiceMode;
+  usedBrandSummaryFa: string;
+  usedCapacitySummaryFa: string;
+  newBatteryPriceStatus: string;
   tradeInCreditStatus: string;
   finalPayableStatus: string;
-  expertPolicyNote: typeof TRADE_IN_POLICY.expertNoteFa;
+  expertPolicyNote: string;
+  quoteResult: UsedBatteryQuoteResult;
 }
 
 export const DEFAULT_CATALOG_FILTERS: CatalogFilterState = {
@@ -84,12 +108,13 @@ export function normalizeSearchText(input: string): string {
     .replace(/[٠-٩]/g, (d) => String(arabicDigits.indexOf(d)));
 }
 
-export function getProductDimensionKey(product: BatteryProduct): string {
+export function getProductDimensionKey(product: BatteryProduct): string | null {
+  if (!product.dimensions) return null;
   return `${product.dimensions.length}x${product.dimensions.width}x${product.dimensions.height}`;
 }
 
 export function filterAndSortProducts(
-  products: BatteryProduct[],
+  products: readonly BatteryProduct[],
   filters: CatalogFilterState,
 ): BatteryProduct[] {
   const q = normalizeSearchText(filters.searchQuery);
@@ -126,6 +151,12 @@ export function filterAndSortProducts(
       return false;
     }
     if (q.length > 0) {
+      const customText = item.customSpecs?.map((s) => `${s.labelFa} ${s.value}`).join(' ') ?? '';
+      const dimText = getProductDimensionKey(item) ?? '';
+      const capText =
+        typeof item.capacityAh === 'number'
+          ? `${item.capacityAh} ${item.capacityAh}ah ${item.capacityAh} ah`
+          : '';
       const searchable = [
         item.brand,
         item.parentCompany,
@@ -134,14 +165,13 @@ export function filterAndSortProducts(
         item.shortTitleFa,
         item.modelCode,
         item.categoryFa,
-        item.construction,
-        item.constructionFa,
-        item.caseType,
-        String(item.capacityAh),
-        `${item.capacityAh}ah`,
-        `${item.capacityAh} ah`,
-        String(item.cca),
-        getProductDimensionKey(item),
+        item.construction ?? '',
+        item.constructionFa ?? '',
+        item.caseType ?? '',
+        capText,
+        item.cca != null ? String(item.cca) : '',
+        dimText,
+        customText,
       ]
         .join(' ')
         .toLowerCase();
@@ -155,15 +185,24 @@ export function filterAndSortProducts(
 
   const sorted = [...filtered];
   sorted.sort((a, b) => {
+    const capA = a.capacityAh ?? Number.POSITIVE_INFINITY;
+    const capB = b.capacityAh ?? Number.POSITIVE_INFINITY;
+    const ccaA = a.cca ?? -1;
+    const ccaB = b.cca ?? -1;
+    const wtA = a.weightKg ?? Number.POSITIVE_INFINITY;
+    const wtB = b.weightKg ?? Number.POSITIVE_INFINITY;
+    const consA = a.construction ?? '';
+    const consB = b.construction ?? '';
+
     switch (filters.sortBy) {
       case 'capacity-asc':
-        return a.capacityAh - b.capacityAh || a.construction.localeCompare(b.construction);
+        return capA - capB || consA.localeCompare(consB);
       case 'capacity-desc':
-        return b.capacityAh - a.capacityAh || a.construction.localeCompare(b.construction);
+        return (b.capacityAh ?? -1) - (a.capacityAh ?? -1) || consA.localeCompare(consB);
       case 'cca-desc':
-        return b.cca - a.cca || a.capacityAh - b.capacityAh;
+        return ccaB - ccaA || capA - capB;
       case 'weight-asc':
-        return a.weightKg - b.weightKg;
+        return wtA - wtB || capA - capB;
     }
   });
 
@@ -194,6 +233,7 @@ export function paginateItems<T>(items: T[], page: number, pageSize: number): Pa
 }
 
 export interface GlobalSearchResult {
+  brands: BrandDefinition[];
   products: BatteryProduct[];
   articles: KnowledgeArticle[];
   downloads: DownloadResource[];
@@ -201,18 +241,24 @@ export interface GlobalSearchResult {
 
 export function globalSearchSite(
   query: string,
-  products: BatteryProduct[],
-  articles: KnowledgeArticle[],
-  downloads: DownloadResource[],
+  products: readonly BatteryProduct[],
+  articles: readonly KnowledgeArticle[],
+  downloads: readonly DownloadResource[],
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
 ): GlobalSearchResult {
   const q = normalizeSearchText(query);
   if (!q) {
     return {
+      brands: [...brands],
       products: products.slice(0, 4),
       articles: articles.slice(0, 2),
       downloads: downloads.slice(0, 2),
     };
   }
+
+  const matchedBrands = brands.filter((b) =>
+    normalizeSearchText(`${b.id} ${b.nameFa} ${b.nameEn} ${b.taglineFa} ${b.summaryFa}`).includes(q),
+  );
 
   const matchedProducts = filterAndSortProducts(products, {
     ...DEFAULT_CATALOG_FILTERS,
@@ -230,6 +276,7 @@ export function globalSearchSite(
   );
 
   return {
+    brands: matchedBrands,
     products: matchedProducts,
     articles: matchedArticles,
     downloads: matchedDownloads,
@@ -264,22 +311,104 @@ export function getTotalCartUnits(items: CartItem[]): number {
   return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
-export function buildTradeInInvoiceSummary(draft: TradeInDraft): TradeInInvoiceSummary {
+/**
+ * Evaluates a used battery purchase quote strictly according to company policy.
+ * Monetary value is NEVER computed or displayed unless an approved company
+ * rate per Ah is explicitly configured (`officialRatePerAhToman !== null && > 0`).
+ */
+export function evaluateUsedBatteryPurchaseQuote(
+  usedCapacityAh: number | 'unknown',
+  policy: UsedBatteryPurchasePolicy = USED_BATTERY_PURCHASE_POLICY,
+): UsedBatteryQuoteResult {
+  const rate = policy.officialRatePerAhToman;
+  if (
+    typeof rate === 'number' &&
+    Number.isFinite(rate) &&
+    rate > 0 &&
+    typeof usedCapacityAh === 'number' &&
+    Number.isFinite(usedCapacityAh) &&
+    usedCapacityAh > 0
+  ) {
+    const estimated = Math.round(usedCapacityAh * rate);
+    return {
+      hasCalculatedAmount: true,
+      estimatedAmountToman: estimated,
+      quoteStatusFa: `${estimated.toLocaleString('fa-IR')} تومان (بر اساس تعرفه مصوب هر Ah)`,
+      policyStatementFa: policy.policyStatementFa,
+    };
+  }
+
+  return {
+    hasCalculatedAmount: false,
+    estimatedAmountToman: null,
+    quoteStatusFa: policy.unconfiguredQuoteLabel,
+    policyStatementFa: policy.policyStatementFa,
+  };
+}
+
+export function formatUsedBatteryBrandLabel(
+  draft: TradeInDraft,
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+  policy: UsedBatteryPurchasePolicy = USED_BATTERY_PURCHASE_POLICY,
+): string {
+  const custom = draft.usedCustomBrandName?.trim();
+  if (draft.usedBrandSelection === 'unknown') {
+    return custom ? `${policy.unknownBrandLabel} (${custom})` : policy.unknownBrandLabel;
+  }
+  if (draft.usedBrandSelection === 'other') {
+    return custom ? custom : policy.otherBrandLabel;
+  }
+  const matched = getBrandById(draft.usedBrandSelection, brands);
+  if (matched) {
+    return custom ? `${matched.nameFa} (${matched.nameEn}) — ${custom}` : `${matched.nameFa} (${matched.nameEn})`;
+  }
+  return custom || draft.usedBrandSelection;
+}
+
+export function buildTradeInInvoiceSummary(
+  draft: TradeInDraft,
+  policy: UsedBatteryPurchasePolicy = USED_BATTERY_PURCHASE_POLICY,
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
+): TradeInInvoiceSummary {
+  const quote = evaluateUsedBatteryPurchaseQuote(draft.oldCapacityAh, policy);
+  const usedBrandSummaryFa = formatUsedBatteryBrandLabel(draft, brands, policy);
+  const usedCapacitySummaryFa =
+    typeof draft.oldCapacityAh === 'number' && draft.oldCapacityAh > 0
+      ? `${draft.oldCapacityAh} Ah`
+      : policy.unknownCapacityLabel;
+
   if (!draft.enabled) {
     return {
       tradeInAttached: false,
+      serviceMode: draft.serviceMode,
+      usedBrandSummaryFa,
+      usedCapacitySummaryFa,
       newBatteryPriceStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
       tradeInCreditStatus: 'فعال نشده',
       finalPayableStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
-      expertPolicyNote: TRADE_IN_POLICY.expertNoteFa,
+      expertPolicyNote: policy.policyStatementFa,
+      quoteResult: quote,
     };
   }
+
+  const finalLabel =
+    draft.serviceMode === 'sell-used-only'
+      ? quote.quoteStatusFa
+      : policy.payableAmountLabel;
+
   return {
     tradeInAttached: true,
-    newBatteryPriceStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
-    tradeInCreditStatus: TRADE_IN_POLICY.tradeInCreditLabel,
-    finalPayableStatus: TRADE_IN_POLICY.payableAmountLabel,
-    expertPolicyNote: TRADE_IN_POLICY.expertNoteFa,
+    serviceMode: draft.serviceMode,
+    usedBrandSummaryFa,
+    usedCapacitySummaryFa,
+    newBatteryPriceStatus:
+      draft.serviceMode === 'sell-used-only'
+        ? 'بدون خرید باتری جدید (فروش مستقل داغی)'
+        : TRADE_IN_POLICY.newBatteryPriceLabel,
+    tradeInCreditStatus: quote.quoteStatusFa,
+    finalPayableStatus: finalLabel,
+    expertPolicyNote: policy.policyStatementFa,
+    quoteResult: quote,
   };
 }
 
@@ -344,7 +473,7 @@ export interface SelectorEvaluation {
 }
 
 export function evaluateVehicleCompatibility(
-  products: BatteryProduct[],
+  products: readonly BatteryProduct[],
   makeName: string,
   modelName: string,
   yearLabel: string,
@@ -352,21 +481,37 @@ export function evaluateVehicleCompatibility(
   brandFilter: 'all' | ProductBrand = 'all',
   categoryFilter: 'all' | BatteryCategory = 'all',
   dimensionsKey: string | null = null,
+  brands: readonly BrandDefinition[] = BRAND_REGISTRY,
 ): SelectorEvaluation {
-  // Strict data integrity: ASA catalog specs are not loaded yet — never invent ASA products
-  if (brandFilter === 'ASA') {
+  const selectedBrandDef =
+    brandFilter === 'all' ? undefined : getBrandById(brandFilter, brands);
+  const brandPool =
+    brandFilter === 'all' ? products : products.filter((p) => p.brand === brandFilter);
+
+  // Strict data integrity: inquiry-only, coming-soon, or unpopulated brands never fabricate products
+  if (
+    brandFilter !== 'all' &&
+    ((selectedBrandDef && selectedBrandDef.publicationStatus !== 'published') ||
+      brandPool.length === 0)
+  ) {
+    const labelFa = selectedBrandDef?.nameFa ?? brandFilter;
+    const labelEn = selectedBrandDef?.nameEn ?? brandFilter;
     return {
       verifiedInDatabase: false,
-      brandSelected: 'ASA',
-      statusLabelFa: `برند ${BRAND_PROFILES.ASA.nameFa} (ASA) — نیازمند استعلام کارشناس`,
-      explanationFa:
-        'فهرست مدل‌ها و دیتاشیت فنی برند آسا (ASA) در نسخه فعلی بارگذاری نشده است. ما هرگز مدل یا ظرفیت تاییدنشده برای برند ASA تولید نمی‌کنیم؛ برای دریافت کاتالوگ و تطبیق دقیق با خودروی خود درخواست استعلام ثبت کنید.',
+      brandSelected: brandFilter,
+      statusLabelFa: `برند ${labelFa} (${labelEn}) — نیازمند استعلام کارشناس`,
+      explanationFa: `فهرست مدل‌ها و دیتاشیت فنی برند ${labelFa} (${labelEn}) در نسخه فعلی بارگذاری نشده است. ما هرگز مدل یا ظرفیت تاییدنشده برای برند ${labelEn} تولید نمی‌کنیم؛ برای دریافت کاتالوگ و تطبیق دقیق با خودروی خود درخواست استعلام ثبت کنید.`,
       candidateProducts: [],
     };
   }
 
-  const brandPool =
-    brandFilter === 'all' ? products : products.filter((p) => p.brand === brandFilter);
+  const brandDisplayName =
+    brandFilter === 'all'
+      ? 'کاتالوگ رسمی'
+      : selectedBrandDef
+        ? `${selectedBrandDef.nameFa} (${selectedBrandDef.nameEn})`
+        : brandFilter;
+
   const categoryPool =
     categoryFilter === 'all' ? brandPool : brandPool.filter((p) => p.category === categoryFilter);
   const dimPool = dimensionsKey
@@ -382,7 +527,7 @@ export function evaluateVehicleCompatibility(
       statusLabelFa: 'انتخاب دستی مشخصات — نیازمند تایید نهایی ابعاد و قطب',
       explanationFa:
         matched.length > 0
-          ? `مدل‌های رسمی زیما (ZIMA) با ظرفیت ${manualCapacityAh} آمپرساعت نمایش داده شده‌اند. پیش از خرید نهایی، تطبیق دقیق ابعاد، پایه نگه‌دارنده و چیدمان قطب با خودروی شما نیازمند استعلام و تایید کارشناس است.`
+          ? `مدل‌های رسمی ${brandDisplayName} با ظرفیت ${manualCapacityAh} آمپرساعت نمایش داده شده‌اند. پیش از خرید نهایی، تطبیق دقیق ابعاد، پایه نگه‌دارنده و چیدمان قطب با خودروی شما نیازمند استعلام و تایید کارشناس است.`
           : 'در ترکیب فعلی رده کاربری، ابعاد قالب و ظرفیت انتخاب‌شده مدلی یافت نشد. فیلتر ابعاد یا رده را تغییر دهید یا از کارشناس استعلام بگیرید.',
       candidateProducts: matched,
     };
@@ -395,7 +540,7 @@ export function evaluateVehicleCompatibility(
       statusLabelFa: 'جستجو بر اساس ابعاد فیزیکی قالب — نیازمند تایید نهایی',
       explanationFa:
         dimPool.length > 0
-          ? 'مدل‌های رسمی زیما (ZIMA) منطبق با ابعاد انتخاب‌شده نمایش داده شده‌اند. پیش از نصب، نوع پایه (B13/B00) و چیدمان قطب توسط کارشناس بررسی شود.'
+          ? `مدل‌های رسمی ${brandDisplayName} منطبق با ابعاد انتخاب‌شده نمایش داده شده‌اند. پیش از نصب، نوع پایه و چیدمان قطب توسط کارشناس بررسی شود.`
           : 'در رده کاربری انتخاب‌شده مدلی با این ابعاد قالب یافت نشد؛ فیلتر رده کاربری را روی «همه رده‌ها» قرار دهید.',
       candidateProducts: dimPool,
     };

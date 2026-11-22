@@ -88,84 +88,6 @@
 }
 
 /* Controlled cinematic motion (compositor-only transform & opacity) */
-@keyframes ataCameraDrift {
-  0% {
-    transform: scale(1.03) translateY(0px);
-  }
-  50% {
-    transform: scale(1) translateY(-4px);
-  }
-  100% {
-    transform: scale(1.03) translateY(0px);
-  }
-}
-
-@keyframes ataBeamSweep {
-  0% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes ataTunnelDolly {
-  0% {
-    transform: scale(0.97) translateY(6px);
-  }
-  100% {
-    transform: scale(1.075) translateY(-4px);
-  }
-}
-
-@keyframes ataTunnelExpand {
-  0% {
-    transform: scale(0.96);
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 0.92;
-  }
-  100% {
-    transform: scale(1.06);
-    opacity: 0.78;
-  }
-}
-
-@keyframes ataMistDrift {
-  0% {
-    transform: translateX(-4%);
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translateX(4%);
-    opacity: 0.4;
-  }
-}
-
-@keyframes ataLightStreak {
-  0% {
-    transform: translateX(-110%);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.85;
-  }
-  75% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translateX(110%);
-    opacity: 0;
-  }
-}
-
 @keyframes ataEnergyDash {
   to {
     stroke-dashoffset: -48;
@@ -200,39 +122,6 @@
   }
 }
 
-@keyframes ataPageEnter {
-  0% {
-    opacity: 0.15;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.hero-camera-drift {
-  animation: ataCameraDrift 16s ease-in-out infinite;
-}
-
-.hero-beam-pulse {
-  animation: ataBeamSweep 4.5s ease-in-out infinite;
-}
-
-.intro-tunnel-dolly {
-  animation: ataTunnelDolly 3.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.intro-tunnel-expand {
-  animation: ataTunnelExpand 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.intro-mist-drift {
-  animation: ataMistDrift 4.2s ease-in-out infinite alternate;
-}
-
-.intro-light-streak {
-  animation: ataLightStreak 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
 .ata-energy-flow {
   stroke-dasharray: 6 6;
   animation: ataEnergyDash 1.8s linear infinite;
@@ -246,10 +135,6 @@
   animation: ataLogoSweep 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s 1 forwards;
 }
 
-.ata-page-enter {
-  animation: ataPageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -259,16 +144,9 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .hero-camera-drift,
-  .hero-beam-pulse,
-  .intro-tunnel-dolly,
-  .intro-tunnel-expand,
-  .intro-mist-drift,
-  .intro-light-streak,
   .ata-energy-flow,
   .ata-logo-reveal,
-  .ata-logo-sweep,
-  .ata-page-enter {
+  .ata-logo-sweep {
     animation: none !important;
     transform: none !important;
   }

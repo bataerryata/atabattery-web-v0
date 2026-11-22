@@ -10,12 +10,20 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import {
-  CATALOG_CAPACITIES,
-  DIMENSION_PROFILES,
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
   UNAVAILABLE_LABEL,
-  ZIMA_CATALOG,
+  getBrandById,
+  getBrandCodeSummary,
+  getBrandNamesSummaryFa,
+  getBrandProducts,
+  getDynamicCapacities,
+  getDynamicCategories,
+  getDynamicDimensionProfiles,
+  getPublishedBrands,
   type BatteryCategory,
   type BatteryConstruction,
+  type BrandDefinition,
   type CaseType,
   type ProductBrand,
 } from '../data/catalog';
@@ -26,7 +34,7 @@ import {
   type CatalogFilterState,
   type SortOption,
 } from '../utils/catalogLogic';
-import { AsaInquiryNoticeCard, BrandSelectorTabs } from '../components/BrandMarks';
+import { BrandInquiryNoticeCard, BrandSelectorTabs } from '../components/BrandMarks';
 import {
   Breadcrumb,
   Drawer,
@@ -42,6 +50,7 @@ interface CatalogPageProps {
   onNavigate: (page: AppRoute, productId?: string) => void;
   onAddToCart: (productId: string) => void;
   onInquireAsa: () => void;
+  onInquireBrand?: (brand: BrandDefinition) => void;
 }
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
@@ -50,6 +59,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onNavigate,
   onAddToCart,
   onInquireAsa,
+  onInquireBrand,
 }) => {
   const [filters, setFilters] = useState<CatalogFilterState>(() => ({
     ...DEFAULT_CATALOG_FILTERS,
@@ -74,8 +84,71 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     setPage(1);
   };
 
+  const publishedBrands = useMemo(
+    () => getPublishedBrands(BRAND_REGISTRY, CATALOG_PRODUCTS),
+    [],
+  );
+  const defaultPublishedBrand = publishedBrands[0];
+
+  const selectedBrandDef = useMemo(
+    () => (filters.brand === 'all' ? undefined : getBrandById(filters.brand, BRAND_REGISTRY)),
+    [filters.brand],
+  );
+  const isSelectedBrandInquiryOnly = Boolean(
+    selectedBrandDef &&
+      (selectedBrandDef.publicationStatus !== 'published' ||
+        getBrandProducts(selectedBrandDef.id, CATALOG_PRODUCTS).length === 0),
+  );
+
+  const dynamicCategories = useMemo(
+    () => getDynamicCategories(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
+  );
+  const dynamicCapacities = useMemo(
+    () => getDynamicCapacities(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
+  );
+  const dynamicDimensions = useMemo(
+    () => getDynamicDimensionProfiles(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
+  );
+
+  const dynamicVoltages = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          CATALOG_PRODUCTS.map((p) => p.voltage).filter(
+            (v): v is number => typeof v === 'number' && Number.isFinite(v),
+          ),
+        ),
+      ).sort((a, b) => a - b),
+    [],
+  );
+
+  const dynamicConstructions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          CATALOG_PRODUCTS.map((p) => p.construction).filter((c): c is BatteryConstruction =>
+            Boolean(c),
+          ),
+        ),
+      ),
+    [],
+  );
+
+  const dynamicCaseTypes = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          CATALOG_PRODUCTS.map((p) => p.caseType).filter((ct): ct is CaseType => Boolean(ct)),
+        ),
+      ),
+    [],
+  );
+
   const filteredProducts = useMemo(
-    () => filterAndSortProducts(ZIMA_CATALOG, filters),
+    () => filterAndSortProducts(CATALOG_PRODUCTS, filters),
     [filters],
   );
 
@@ -96,6 +169,14 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     (filters.compatibilityStatus ?? 'all') !== 'all' ||
     (filters.priceStockStatus ?? 'all') !== 'all';
 
+  const triggerBrandInquiry = (brand: BrandDefinition) => {
+    if (onInquireBrand) {
+      onInquireBrand(brand);
+    } else {
+      onInquireAsa();
+    }
+  };
+
   const renderFilterFields = (idPrefix: string) => (
     <div className="space-y-5 text-xs">
       {/* Category */}
@@ -104,26 +185,33 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         <div
           role="group"
           aria-label="فیلتر دسته‌بندی باتری"
-          className="grid grid-cols-3 gap-1.5 p-1 rounded-md bg-[#07111D] border border-[#202D3A]"
+          className="flex flex-wrap gap-1.5 p-1 rounded-md bg-[#07111D] border border-[#202D3A]"
         >
-          {(
-            [
-              { id: 'all', label: 'همه' },
-              { id: 'automotive', label: 'سواری' },
-              { id: 'heavy-duty', label: 'سنگین' },
-            ] as { id: 'all' | BatteryCategory; label: string }[]
-          ).map((tab) => (
+          <button
+            type="button"
+            onClick={() => updateFilters((f) => ({ ...f, category: 'all' }))}
+            className={`min-h-[34px] flex-1 px-2 py-1 rounded text-xs font-semibold transition-colors ${
+              filters.category === 'all'
+                ? 'bg-[#00D2F8] text-[#001325]'
+                : 'text-[#C4C6CD] hover:text-[#F2F6F8]'
+            }`}
+          >
+            همه
+          </button>
+          {dynamicCategories.map((cat) => (
             <button
-              key={tab.id}
+              key={cat.id}
               type="button"
-              onClick={() => updateFilters((f) => ({ ...f, category: tab.id }))}
-              className={`min-h-[34px] px-2 py-1 rounded text-xs font-semibold transition-colors ${
-                filters.category === tab.id
+              onClick={() =>
+                updateFilters((f) => ({ ...f, category: cat.id as 'all' | BatteryCategory }))
+              }
+              className={`min-h-[34px] flex-1 px-2 py-1 rounded text-xs font-semibold transition-colors ${
+                filters.category === cat.id
                   ? 'bg-[#00D2F8] text-[#001325]'
                   : 'text-[#C4C6CD] hover:text-[#F2F6F8]'
               }`}
             >
-              {tab.label}
+              {cat.shortLabelFa}
             </button>
           ))}
         </div>
@@ -144,7 +232,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           >
             همه
           </button>
-          {CATALOG_CAPACITIES.map((cap) => (
+          {dynamicCapacities.map((cap) => (
             <button
               key={cap}
               type="button"
@@ -174,13 +262,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             onChange={(e) =>
               updateFilters((f) => ({
                 ...f,
-                voltage: e.target.value === '12' ? 12 : 'all',
+                voltage: e.target.value === 'all' ? 'all' : Number(e.target.value),
               }))
             }
             className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
           >
             <option value="all">همه ولتاژها</option>
-            <option value="12">12 V (کاتالوگ خودرویی/سنگین)</option>
+            {dynamicVoltages.map((v) => (
+              <option key={v} value={String(v)}>
+                {v} V
+              </option>
+            ))}
           </select>
         </div>
 
@@ -203,8 +295,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
           >
             <option value="all">همه ساختارها</option>
-            <option value="Sealed">سیلد (Sealed)</option>
-            <option value="non-Sealed">غیرسیلد (non-Sealed)</option>
+            {dynamicConstructions.map((cons) => (
+              <option key={cons} value={cons}>
+                {cons === 'Sealed'
+                  ? 'سیلد (Sealed)'
+                  : cons === 'non-Sealed'
+                    ? 'غیرسیلد (non-Sealed)'
+                    : cons}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -224,9 +323,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
           >
             <option value="all">همه تیپ‌های قالب</option>
-            <option value="L2">L2 سواری (طول 240 mm)</option>
-            <option value="L3">L3 سواری (طول 278 mm)</option>
-            <option value="B">B سنگین (طول 513 mm)</option>
+            {dynamicCaseTypes.map((ct) => (
+              <option key={ct} value={ct}>
+                {ct}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -241,7 +342,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
           >
             <option value="all">همه ابعاد کاتالوگ</option>
-            {DIMENSION_PROFILES.map((dim) => (
+            {dynamicDimensions.map((dim) => (
               <option key={dim.key} value={dim.key}>
                 {dim.dimensionsMm} — {dim.labelFa}
               </option>
@@ -313,16 +414,16 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         <Breadcrumb
           items={[
             { label: 'خانه', onClick: () => onNavigate('home') },
-            { label: 'کاتالوگ محصولات ZIMA و ASA' },
+            { label: `کاتالوگ محصولات (${getBrandCodeSummary(BRAND_REGISTRY)})` },
           ]}
         />
         <h1 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
-          کاتالوگ تخصصی باتری‌های زیما (ZIMA) و آسا (ASA)
+          کاتالوگ تخصصی باتری‌های {getBrandNamesSummaryFa(BRAND_REGISTRY)}
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl">
-          تمامی مشخصات فنی، کدهای مدل، ابعاد، جریان استارت سرد (CCA) و اوزان مندرج برای برند زیما
-          دقیقاً مطابق کاتالوگ رسمی شرکت قلب صنعت جهان (آتا باتری) ارائه شده‌اند. اطلاعات مدل‌های
-          برند آسا (ASA)، قیمت، موجودی و تطبیق خودرویی نیازمند استعلام است.
+          مشخصات فنی، کدهای مدل، ابعاد، جریان استارت سرد (CCA) و اوزان مندرج برای برندهای دارای
+          کاتالوگ رسمی مطابق مستندات شرکت قلب صنعت جهان (آتا باتری) ارائه شده‌اند. برندهای بدون
+          دیتاشیت دیجیتال با وضعیت شفاف استعلامی نمایش داده می‌شوند.
         </p>
       </div>
 
@@ -332,13 +433,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           <div className="space-y-1">
             <span className="block text-xs font-semibold text-[#00D2F8]">انتخاب برند تولیدی</span>
             <p className="text-[11px] text-[#8294A6]">
-              برندهای ZIMA و ASA دو برند مستقل محصول تولیدی شرکت قلب صنعت جهان هستند.
+              هر برند در ساختار محصول آتا باتری هویت، مشخصات و وضعیت انتشار مستقل دارد.
             </p>
           </div>
           <BrandSelectorTabs
             selectedBrand={filters.brand}
             onSelectBrand={(brand: 'all' | ProductBrand) =>
-              updateFilters((f) => ({ ...f, brand }))
+              updateFilters((f) => ({ ...f, brand, capacityAh: 'all', dimensionsKey: 'all' }))
             }
           />
         </div>
@@ -346,7 +447,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
           <div className="lg:col-span-5 space-y-1.5">
             <label htmlFor="catalog-search-input" className="block text-xs font-medium text-[#C4C6CD]">
-              جستجو بر اساس نام، کد مدل، ابعاد یا ظرفیت (Ah)
+              جستجو بر اساس نام، برند، کد مدل، ابعاد یا ظرفیت (Ah)
             </label>
             <div className="relative">
               <Search
@@ -502,15 +603,23 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         )}
 
         <div className={sidebarOpen ? 'lg:col-span-9 space-y-6' : 'lg:col-span-12 space-y-6'}>
-          {filters.brand === 'ASA' ? (
-            <AsaInquiryNoticeCard
-              onInquireAsa={onInquireAsa}
-              onSwitchToZima={() => updateFilters((f) => ({ ...f, brand: 'ZIMA' }))}
+          {isSelectedBrandInquiryOnly && selectedBrandDef ? (
+            <BrandInquiryNoticeCard
+              brand={selectedBrandDef}
+              onInquireBrand={triggerBrandInquiry}
+              onSwitchToPublishedBrand={() => {
+                if (defaultPublishedBrand) {
+                  updateFilters((f) => ({ ...f, brand: defaultPublishedBrand.id }));
+                } else {
+                  updateFilters((f) => ({ ...f, brand: 'all' }));
+                }
+              }}
+              publishedBrand={defaultPublishedBrand}
             />
           ) : paginated.items.length === 0 ? (
             <EmptyState
               title="محصولی با این فیلترها یافت نشد"
-              description="جستجو یا فیلترهای ظرفیت، ابعاد و ساختار را تغییر دهید تا محصولات رسمی زیما نمایش داده شوند."
+              description="جستجو یا فیلترهای ظرفیت، ابعاد و ساختار را تغییر دهید تا محصولات ثبت‌شده در کاتالوگ نمایش داده شوند."
               actionLabel="نمایش تمام محصولات کاتالوگ"
               onAction={() => updateFilters(() => DEFAULT_CATALOG_FILTERS)}
             />

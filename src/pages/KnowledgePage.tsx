@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, Clock } from 'lucide-react';
-import { KNOWLEDGE_ARTICLES } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  KNOWLEDGE_ARTICLES,
+  USED_BATTERY_PURCHASE_POLICY,
+  getBrandNamesSummaryFa,
+} from '../data/catalog';
 import { Accordion, Breadcrumb, StatusBadge, Tabs } from '../components/ui';
 import type { AppRoute } from '../components/Navbar';
 
@@ -20,14 +25,13 @@ const GENERAL_BATTERY_FAQS = [
       'صفحات اکسپند شده از ورق آلیاژی سرب-کلسیم با پانچ و کشش مکانیکی ساخته می‌شوند؛ این ساختار یکپارچه مقاومت بالاتری در برابر خوردگی و لرزش ایجاد کرده و افت ولتاژ هنگام استارت سرد را کاهش می‌دهد.',
   },
   {
-    title: 'مدت گارانتی محصولات زیما و آسا چقدر است؟',
+    title: `مدت گارانتی محصولات ${getBrandNamesSummaryFa(BRAND_REGISTRY)} چقدر است؟`,
     content:
-      'در کاتالوگ رسمی خودروهای سواری زیما، «۱۴ ماه ضمانت واقعی تعویض» درج شده است. شرایط تکمیلی سری سواری، مدت ضمانت سری سنگین (۱۵۰ و ۲۰۰ آمپر) و ضوابط برند آسا (ASA) نیازمند استعلام از واحد فروش و پشتیبانی است.',
+      'در کاتالوگ رسمی خودروهای سواری زیما، «۱۴ ماه ضمانت واقعی تعویض» درج شده است. شرایط تکمیلی سری سواری، مدت ضمانت سری سنگین (۱۵۰ و ۲۰۰ آمپر) و ضوابط برندهای استعلامی نیازمند استعلام از واحد فروش و پشتیبانی است.',
   },
   {
-    title: 'چگونه مبلغ باتری فرسوده در خرید باتری جدید محاسبه می‌شود؟',
-    content:
-      'مبلغ باتری فرسوده پس از بررسی کارشناسی تعیین و از فاکتور نهایی کسر می‌شود. در این وب‌سایت مبلغ ریالی خودکار یا ثابت پیش از بررسی کارشناسی نمایش داده نمی‌شود.',
+    title: 'شرایط خرید یا تعویض باتری فرسوده با برندهای مختلف چگونه است؟',
+    content: `${USED_BATTERY_PURCHASE_POLICY.policyStatementFa} در این وب‌سایت پیش از تعیین تعرفه رسمی مصوب یا بررسی کارشناسی، مبلغ ریالی نمایش داده نمی‌شود.`,
   },
 ];
 

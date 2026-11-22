@@ -3,10 +3,14 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, Battery, PhoneCall, Sparkles, ZoomIn } from 'lucide-react';
 import {
   BRAND_PROFILES,
+  BRAND_REGISTRY,
   CATALOG_CAPACITIES,
+  CATALOG_PRODUCTS,
   OFFICIAL_CONTACT,
   UNAVAILABLE_LABEL,
+  getBrandProducts,
   type BatteryProduct,
+  type BrandDefinition,
   type ProductBrand,
 } from '../data/catalog';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
@@ -22,8 +26,8 @@ interface OfficialAtaLogoProps {
 
 /**
  * Official ATA Battery logo renderer.
- * Displays the exact uploaded vector asset (`/assets/aistudio/Logo_ata_96f3b9d9.svg`)
- * at its native 3104:1312 aspect ratio without redrawing, recoloring, or distorting.
+ * Displays the uploaded vector asset at its native 3104:1312 aspect ratio
+ * without redrawing, recoloring, or distorting.
  */
 export const OfficialAtaLogo: React.FC<OfficialAtaLogoProps> = ({
   officialLogoSrc,
@@ -143,7 +147,14 @@ export const AtaLogoMark: React.FC<{
   <OfficialAtaLogo size={size} surface={surface} showPersianLabel={true} className={className} />
 );
 
-export const ZimaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => {
+/**
+ * Reusable brand wordmark driven entirely by BrandDefinition from BRAND_REGISTRY.
+ * Supports optional dedicated brand SVG logo or clean geometric wordmark with custom accent color.
+ */
+export const BrandWordmark: React.FC<{
+  brand: BrandDefinition;
+  size?: 'sm' | 'md' | 'lg';
+}> = ({ brand, size = 'md' }) => {
   const sizeClass =
     size === 'lg'
       ? 'text-2xl sm:text-3xl tracking-[0.14em]'
@@ -151,48 +162,77 @@ export const ZimaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = '
         ? 'text-sm tracking-[0.12em]'
         : 'text-lg tracking-[0.14em]';
 
+  if (brand.logoSrc) {
+    const hClass = size === 'lg' ? 'h-8' : size === 'sm' ? 'h-5' : 'h-6';
+    return (
+      <img
+        src={brand.logoSrc}
+        alt={`برند ${brand.nameFa} (${brand.nameEn})`}
+        className={`${hClass} w-auto object-contain select-none`}
+      />
+    );
+  }
+
+  const trail = Math.max(0, Math.min(brand.nameEn.length, brand.wordmarkAccentTrailingChars ?? 1));
+  const prefix = trail > 0 ? brand.nameEn.slice(0, brand.nameEn.length - trail) : brand.nameEn;
+  const suffix = trail > 0 ? brand.nameEn.slice(brand.nameEn.length - trail) : '';
+
   return (
     <span className={`font-spec font-bold inline-flex items-center ${sizeClass}`} dir="ltr">
-      <span className="text-[#F2F6F8]">ZIM</span>
-      <span className="text-[#00D2F8]">A</span>
+      <span className="text-[#F2F6F8]">{prefix}</span>
+      {suffix && <span style={{ color: brand.accentHex }}>{suffix}</span>}
     </span>
   );
 };
 
-export const AsaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => {
-  const sizeClass =
-    size === 'lg'
-      ? 'text-2xl sm:text-3xl tracking-[0.14em]'
-      : size === 'sm'
-        ? 'text-sm tracking-[0.12em]'
-        : 'text-lg tracking-[0.14em]';
+export const ZimaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => (
+  <BrandWordmark brand={BRAND_PROFILES.ZIMA} size={size} />
+);
 
-  return (
-    <span className={`font-spec font-bold inline-flex items-center ${sizeClass}`} dir="ltr">
-      <span className="text-[#F2F6F8]">AS</span>
-      <span className="text-[#D4AF37]">A</span>
-    </span>
-  );
-};
+export const AsaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => (
+  <BrandWordmark brand={BRAND_PROFILES.ASA} size={size} />
+);
 
 export const BrandSelectorTabs: React.FC<{
   selectedBrand: 'all' | ProductBrand;
   onSelectBrand: (brand: 'all' | ProductBrand) => void;
   includeAll?: boolean;
-}> = ({ selectedBrand, onSelectBrand, includeAll = true }) => {
+  brands?: readonly BrandDefinition[];
+  products?: readonly BatteryProduct[];
+}> = ({
+  selectedBrand,
+  onSelectBrand,
+  includeAll = true,
+  brands = BRAND_REGISTRY,
+  products = CATALOG_PRODUCTS,
+}) => {
   const groupId = useId();
   const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const tabs: { id: 'all' | ProductBrand; label: string; sub?: string }[] = includeAll
-    ? [
-        { id: 'all', label: 'هر دو برند' },
-        { id: 'ZIMA', label: 'زیما · ZIMA', sub: '۹ مدل کاتالوگ' },
-        { id: 'ASA', label: 'آسا · ASA', sub: 'استعلامی' },
-      ]
-    : [
-        { id: 'ZIMA', label: 'زیما · ZIMA', sub: '۹ مدل کاتالوگ' },
-        { id: 'ASA', label: 'آسا · ASA', sub: 'استعلامی' },
-      ];
+  const dynamicBrandTabs = brands.map((brand) => {
+    const skuCount = getBrandProducts(brand.id, products).length;
+    const sub =
+      brand.publicationStatus === 'published' && skuCount > 0
+        ? `${skuCount} مدل کاتالوگ`
+        : brand.publicationStatus === 'coming-soon'
+          ? 'به‌زودی'
+          : 'استعلامی';
+
+    return {
+      id: brand.id as ProductBrand,
+      label: `${brand.nameFa} · ${brand.nameEn}`,
+      sub,
+      accentHex: brand.accentHex,
+    };
+  });
+
+  const tabs: { id: 'all' | ProductBrand; label: string; sub?: string; accentHex: string }[] =
+    includeAll
+      ? [
+          { id: 'all', label: 'همه برندها', accentHex: '#00D2F8' },
+          ...dynamicBrandTabs,
+        ]
+      : dynamicBrandTabs;
 
   return (
     <div
@@ -202,7 +242,6 @@ export const BrandSelectorTabs: React.FC<{
     >
       {tabs.map((tab) => {
         const active = selectedBrand === tab.id;
-        const isAsa = tab.id === 'ASA';
         return (
           <button
             key={tab.id}
@@ -221,9 +260,8 @@ export const BrandSelectorTabs: React.FC<{
                     ? { duration: 0.01 }
                     : { duration: MOTION_DURATIONS.cardHover, ease: MOTION_EASE.precision }
                 }
-                className={`absolute inset-0 rounded-md ${
-                  isAsa ? 'bg-[#D4AF37]' : 'bg-[#00D2F8]'
-                }`}
+                style={{ backgroundColor: tab.accentHex }}
+                className="absolute inset-0 rounded-md"
                 aria-hidden="true"
               />
             )}
@@ -248,37 +286,52 @@ export const CapacityEnergyScale: React.FC<{
   selectedCapacity: number | 'all';
   onSelectCapacity: (cap: number | 'all') => void;
   disabled?: boolean;
-}> = ({ selectedCapacity, onSelectCapacity, disabled = false }) => {
-  const maxAh = 200;
+  capacities?: readonly number[];
+}> = ({
+  selectedCapacity,
+  onSelectCapacity,
+  disabled = false,
+  capacities = CATALOG_CAPACITIES,
+}) => {
+  const maxAh = capacities.length > 0 ? capacities[capacities.length - 1] : 200;
+  const minAh = capacities.length > 0 ? capacities[0] : 50;
   const activeRatio =
-    selectedCapacity === 'all' ? 100 : Math.max(25, Math.round((selectedCapacity / maxAh) * 100));
+    capacities.length === 0
+      ? 0
+      : selectedCapacity === 'all'
+        ? 100
+        : Math.max(25, Math.round((selectedCapacity / maxAh) * 100));
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[#C4C6CD]">مقیاس بصری ظرفیت و توان راه‌اندازی (Ah):</span>
         <span className="font-spec text-[#00D2F8] font-bold tabular-nums" dir="ltr">
-          {selectedCapacity === 'all' ? '50 – 200 Ah' : `${selectedCapacity} Ah`}
+          {capacities.length === 0
+            ? UNAVAILABLE_LABEL
+            : selectedCapacity === 'all'
+              ? `${minAh} – ${maxAh} Ah`
+              : `${selectedCapacity} Ah`}
         </span>
       </div>
 
       {/* Animated Cyan-Gold Energy Scale Track (GPU scaleX) */}
-      <CapacityProgress percent={activeRatio} disabled={disabled} />
+      <CapacityProgress percent={activeRatio} disabled={disabled || capacities.length === 0} />
 
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || capacities.length === 0}
           onClick={() => onSelectCapacity('all')}
           className={`min-h-[36px] px-3 py-1 rounded-md border text-xs font-semibold transition-colors ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8] ${
-            selectedCapacity === 'all' && !disabled
+            selectedCapacity === 'all' && !disabled && capacities.length > 0
               ? 'bg-[#00D2F8]/15 border-[#00D2F8] text-[#00D2F8]'
               : 'bg-[#07111D] border-[#202D3A] text-[#C4C6CD] hover:text-[#F2F6F8] disabled:opacity-45'
           }`}
         >
           همه ظرفیت‌ها
         </button>
-        {CATALOG_CAPACITIES.map((cap) => {
+        {capacities.map((cap) => {
           const isActive = selectedCapacity === cap && !disabled;
           return (
             <button
@@ -303,58 +356,83 @@ export const CapacityEnergyScale: React.FC<{
   );
 };
 
-export const AsaInquiryNoticeCard: React.FC<{
-  onInquireAsa: () => void;
-  onSwitchToZima?: () => void;
-}> = ({ onInquireAsa, onSwitchToZima }) => (
+export const BrandInquiryNoticeCard: React.FC<{
+  brand: BrandDefinition;
+  onInquireBrand: (brand: BrandDefinition) => void;
+  onSwitchToPublishedBrand?: () => void;
+  publishedBrand?: BrandDefinition;
+}> = ({ brand, onInquireBrand, onSwitchToPublishedBrand, publishedBrand }) => (
   <div
-    data-testid="asa-inquiry-notice"
-    className="ata-card rounded-xl p-6 sm:p-8 border-[#D4AF37]/45 space-y-5"
+    data-testid={`brand-inquiry-notice-${brand.id}`}
+    className="ata-card rounded-xl p-6 sm:p-8 space-y-5"
+    style={{ borderColor: `${brand.accentHex}73` }}
   >
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#202D3A] pb-4">
       <div className="flex items-center gap-2.5">
-        <Sparkles className="h-5 w-5 text-[#D4AF37]" aria-hidden="true" />
+        <Sparkles className="h-5 w-5" style={{ color: brand.accentHex }} aria-hidden="true" />
         <div>
-          <span className="text-[11px] font-semibold text-[#D4AF37] block">
-            برند مستقل تولیدی شرکت قلب صنعت جهان
+          <span className="text-[11px] font-semibold block" style={{ color: brand.accentHex }}>
+            برند مستقل تولیدی {OFFICIAL_CONTACT.parentCompanyFa}
           </span>
-          <h3 className="text-lg font-bold text-[#F2F6F8]">برند آسا (ASA)</h3>
+          <h3 className="text-lg font-bold text-[#F2F6F8]">
+            برند {brand.nameFa} ({brand.nameEn})
+          </h3>
         </div>
       </div>
-      <AsaWordmark size="md" />
+      <BrandWordmark brand={brand} size="md" />
     </div>
 
-    <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-      {BRAND_PROFILES.ASA.summaryFa}
-    </p>
+    <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">{brand.summaryFa}</p>
 
     <div className="p-4 rounded-lg bg-[#07111D] border border-[#202D3A] flex flex-wrap items-center justify-between gap-3 text-xs">
-      <span className="text-[#8294A6]">وضعیت مشخصات فنی، کد مدل و قیمت برند ASA:</span>
-      <span className="font-bold text-[#D4AF37]">{UNAVAILABLE_LABEL} — بدون اطلاعات تاییدنشده</span>
+      <span className="text-[#8294A6]">
+        وضعیت مشخصات فنی، کد مدل و قیمت برند {brand.nameEn}:
+      </span>
+      <span className="font-bold" style={{ color: brand.accentHex }}>
+        {UNAVAILABLE_LABEL} — بدون اطلاعات تاییدنشده
+      </span>
     </div>
 
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
-        onClick={onInquireAsa}
-        className="min-h-[42px] px-5 py-2.5 rounded-md bg-[#D4AF37] hover:bg-[#E0BE52] text-[#001325] text-xs font-bold inline-flex items-center gap-2 ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2F6F8]"
+        onClick={() => onInquireBrand(brand)}
+        style={{ backgroundColor: brand.accentHex }}
+        className="min-h-[42px] px-5 py-2.5 rounded-md hover:opacity-90 text-[#001325] text-xs font-bold inline-flex items-center gap-2 ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2F6F8]"
       >
         <PhoneCall className="h-4 w-4" aria-hidden="true" />
-        <span>استعلام مدل‌ها و موجودی برند آسا (ASA)</span>
+        <span>
+          استعلام مدل‌ها و موجودی برند {brand.nameFa} ({brand.nameEn})
+        </span>
       </button>
 
-      {onSwitchToZima && (
+      {onSwitchToPublishedBrand && publishedBrand && (
         <button
           type="button"
-          onClick={onSwitchToZima}
+          onClick={onSwitchToPublishedBrand}
           className="min-h-[42px] px-5 py-2.5 rounded-md bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-[#F2F6F8] text-xs font-semibold inline-flex items-center gap-2 ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
         >
-          <span>مشاهده کاتالوگ کامل زیما (ZIMA)</span>
+          <span>
+            مشاهده کاتالوگ کامل {publishedBrand.nameFa} ({publishedBrand.nameEn})
+          </span>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
     </div>
   </div>
+);
+
+/** Backwards-compatible wrapper for ASA inquiry card */
+export const AsaInquiryNoticeCard: React.FC<{
+  onInquireAsa: () => void;
+  onSwitchToZima?: () => void;
+}> = ({ onInquireAsa, onSwitchToZima }) => (
+  <BrandInquiryNoticeCard
+    brand={BRAND_PROFILES.ASA}
+    onInquireBrand={onInquireAsa}
+    onSwitchToPublishedBrand={onSwitchToZima}
+    publishedBrand={BRAND_PROFILES.ZIMA}
+  />
 );
 
 export const BatteryMediaFrame: React.FC<{
@@ -364,6 +442,9 @@ export const BatteryMediaFrame: React.FC<{
   showLightSweep?: boolean;
 }> = ({ product, className = '', onZoom, showLightSweep = false }) => {
   const [imgError, setImgError] = useState(false);
+  const hasImage = Boolean(product.image && !imgError);
+  const capLabel =
+    typeof product.capacityAh === 'number' ? `${product.capacityAh} Ah` : product.categoryFa;
 
   return (
     <div
@@ -371,9 +452,9 @@ export const BatteryMediaFrame: React.FC<{
     >
       {showLightSweep && <LightSweep className="z-10" intervalSeconds={9} />}
 
-      {!imgError ? (
+      {hasImage ? (
         <img
-          src={product.image}
+          src={product.image ?? ''}
           alt={`${product.nameFa} - کد ${product.modelCode}`}
           referrerPolicy="no-referrer"
           loading="lazy"
@@ -384,7 +465,7 @@ export const BatteryMediaFrame: React.FC<{
         <div className="flex flex-col items-center justify-center gap-2 text-[#8294A6] p-4">
           <Battery className="h-12 w-12 text-[#00D2F8]" aria-hidden="true" />
           <span className="font-spec text-xs font-semibold text-[#F2F6F8]" dir="ltr">
-            {product.brand} {product.capacityAh} Ah · {product.modelCode}
+            {product.brand} {capLabel} · {product.modelCode}
           </span>
         </div>
       )}
@@ -396,7 +477,7 @@ export const BatteryMediaFrame: React.FC<{
       />
 
       {/* Optional studio zoom button (used on Product Detail) */}
-      {onZoom && !imgError && (
+      {onZoom && hasImage && (
         <button
           type="button"
           data-testid="product-image-zoom-trigger"
@@ -415,7 +496,7 @@ export const BatteryMediaFrame: React.FC<{
           className="font-spec font-semibold text-[#F2F6F8] bg-[#07111D]/85 backdrop-blur-sm border border-[#202D3A] px-2.5 py-1 rounded transition-colors group-hover:border-[#00D2F8]/40"
           dir="ltr"
         >
-          {product.brand} · {product.capacityAh} Ah
+          {product.brand} · {capLabel}
         </span>
         <span
           className="font-spec text-[11px] font-semibold text-[#00D2F8] bg-[#07111D]/85 backdrop-blur-sm border border-[#00D2F8]/35 px-2 py-1 rounded"

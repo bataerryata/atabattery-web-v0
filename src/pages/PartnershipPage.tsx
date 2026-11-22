@@ -10,7 +10,12 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
-import { OFFICIAL_CONTACT } from '../data/catalog';
+import {
+  BRAND_REGISTRY,
+  OFFICIAL_CONTACT,
+  getBrandCodeSummary,
+  getBrandNamesSummaryFa,
+} from '../data/catalog';
 import { validateAttachmentFile, validateIranianMobile } from '../utils/catalogLogic';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
 import { Breadcrumb } from '../components/ui';
@@ -27,6 +32,9 @@ type PartnershipTrack =
   | 'fleet'
   | 'distribution';
 
+const BRAND_CODES = getBrandCodeSummary(BRAND_REGISTRY);
+const BRAND_NAMES_FA = getBrandNamesSummaryFa(BRAND_REGISTRY);
+
 const TRACKS: {
   id: PartnershipTrack;
   title: string;
@@ -35,8 +43,8 @@ const TRACKS: {
 }[] = [
   {
     id: 'dealership',
-    title: 'نمایندگی و عاملیت رسمی ZIMA و ASA',
-    desc: 'اخذ عاملیت فروش برندهای زیما و آسا در مراکز استان‌ها و شهرستان‌ها.',
+    title: `نمایندگی و عاملیت رسمی ${BRAND_CODES}`,
+    desc: `اخذ عاملیت فروش برندهای ${BRAND_NAMES_FA} در مراکز استان‌ها و شهرستان‌ها.`,
     icon: Building,
   },
   {
@@ -121,7 +129,7 @@ export const PartnershipPage: React.FC<PartnershipPageProps> = ({ onNavigate }) 
           ]}
         />
         <h1 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
-          همکاری تجاری، نمایندگی ZIMA و ASA و فروش عمده
+          همکاری تجاری، نمایندگی {BRAND_CODES} و فروش عمده
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl">
           نوع همکاری تجاری مد نظر خود را انتخاب کرده و اطلاعات مجموعه را برای بررسی کارشناسان فروش
@@ -254,7 +262,7 @@ export const PartnershipPage: React.FC<PartnershipPageProps> = ({ onNavigate }) 
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="برند مد نظر (ZIMA / ASA)، ظرفیت‌های مورد نیاز یا سوالات تجاری..."
+                placeholder={`برند مد نظر (${getBrandCodeSummary(BRAND_REGISTRY, ' / ')})، ظرفیت‌های مورد نیاز یا سوالات تجاری...`}
                 className="w-full bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md p-3 text-xs text-[#F2F6F8] focus:outline-none"
               />
             </div>
@@ -366,7 +374,7 @@ export const PartnershipPage: React.FC<PartnershipPageProps> = ({ onNavigate }) 
           <div className="ata-card rounded-xl p-6 space-y-4">
             <h2 className="text-base font-bold text-[#F2F6F8]">ارتباط مستقیم واحد فروش و عاملیت</h2>
             <p className="text-xs text-[#C4C6CD] leading-relaxed">
-              برای مذاکرات مستقیم عمده‌فروشی، اخذ عاملیت رسمی ZIMA و ASA و استعلام لیست قیمت
+              برای مذاکرات مستقیم عمده‌فروشی، اخذ عاملیت رسمی {BRAND_CODES} و استعلام لیست قیمت
               همکاری، با شماره‌های رسمی واحد فروش تماس بگیرید:
             </p>
             <div className="space-y-2 font-spec text-sm font-bold text-[#00D2F8]" dir="ltr">

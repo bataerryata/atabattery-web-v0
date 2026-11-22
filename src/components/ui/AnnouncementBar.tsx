@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { OFFICIAL_CONTACT } from '../../data/catalog';
+import { BRAND_REGISTRY, OFFICIAL_CONTACT, getBrandNamesSummaryFa } from '../../data/catalog';
 
 interface AnnouncementBarProps {
   visible: boolean;
@@ -18,6 +18,7 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({
   onAction,
 }) => {
   if (!visible) return null;
+  const brandSummary = getBrandNamesSummaryFa(BRAND_REGISTRY);
 
   return (
     <div
@@ -28,9 +29,9 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({
         <span className="truncate">
           <strong className="text-[#D4AF37] font-semibold">{OFFICIAL_CONTACT.parentCompanyFa}</strong>
           {' · '}
-          <span className="text-[#F2F6F8]">آتا باتری</span>
+          <span className="text-[#F2F6F8]">{OFFICIAL_CONTACT.businessBrandFa}</span>
           {' — '}
-          <span>عرضه رسمی باتری‌های زیما (ZIMA) و استعلام محصولات آسا (ASA)</span>
+          <span>عرضه و استعلام برندهای مستقل {brandSummary}</span>
         </span>
         <button
           type="button"

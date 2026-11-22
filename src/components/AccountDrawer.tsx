@@ -8,8 +8,17 @@ import {
   ShoppingBag,
   UserCircle2,
 } from 'lucide-react';
-import { OFFICIAL_CONTACT, TRADE_IN_POLICY, ZIMA_CATALOG } from '../data/catalog';
-import type { CartItem, TradeInDraft } from '../utils/catalogLogic';
+import {
+  BRAND_REGISTRY,
+  CATALOG_PRODUCTS,
+  OFFICIAL_CONTACT,
+  USED_BATTERY_PURCHASE_POLICY,
+} from '../data/catalog';
+import {
+  buildTradeInInvoiceSummary,
+  type CartItem,
+  type TradeInDraft,
+} from '../utils/catalogLogic';
 import { Drawer } from './ui/Drawer';
 import type { AppRoute } from './Navbar';
 
@@ -29,7 +38,12 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
   onNavigate,
 }) => {
   const totalUnits = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const tradeInTarget = ZIMA_CATALOG.find((p) => p.id === tradeIn.targetProductId);
+  const tradeInTarget = CATALOG_PRODUCTS.find((p) => p.id === tradeIn.targetProductId);
+  const tradeInSummary = buildTradeInInvoiceSummary(
+    tradeIn,
+    USED_BATTERY_PURCHASE_POLICY,
+    BRAND_REGISTRY,
+  );
 
   const goTo = (page: AppRoute) => {
     onClose();
@@ -89,7 +103,7 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
           ) : (
             <ul className="space-y-1.5 text-[#C4C6CD]">
               {cart.map((ci) => {
-                const product = ZIMA_CATALOG.find((p) => p.id === ci.productId);
+                const product = CATALOG_PRODUCTS.find((p) => p.id === ci.productId);
                 return (
                   <li key={ci.productId} className="flex items-center justify-between gap-2">
                     <span className="truncate">{product?.shortTitleFa ?? ci.productId}</span>
@@ -125,10 +139,14 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
           </div>
           <p className="text-[#C4C6CD] leading-relaxed">
             {tradeIn.enabled
-              ? `برند انتخابی: ${tradeIn.targetBrand}${
-                  tradeInTarget ? ` (${tradeInTarget.modelCode})` : ''
-                } · ${TRADE_IN_POLICY.tradeInCreditLabel}`
-              : 'می‌توانید هنگام ثبت درخواست یا از صفحه محصول، تعویض باتری فرسوده را فعال کنید.'}
+              ? `باتری فرسوده: ${tradeInSummary.usedBrandSummaryFa} (${tradeInSummary.usedCapacitySummaryFa})${
+                  tradeIn.serviceMode === 'trade-in-with-new' && tradeInTarget
+                    ? ` · جایگزین: ${tradeIn.targetBrand} (${tradeInTarget.modelCode})`
+                    : tradeIn.serviceMode === 'sell-used-only'
+                      ? ' · فروش مستقل داغی'
+                      : ''
+                } · ${tradeInSummary.tradeInCreditStatus}`
+              : 'می‌توانید باتری فرسوده خود را با هر برندی برای فروش مستقل یا تعویض با باتری جدید ثبت کنید.'}
           </p>
         </div>
 
