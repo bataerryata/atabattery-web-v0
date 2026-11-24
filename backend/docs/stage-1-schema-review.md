@@ -47,3 +47,10 @@ This review is a static design review, not a successful Prisma validation, migra
 - OpenAPI `operationId` values are currently absent. This is valid but adding stable IDs is recommended before generating typed clients.
 
 The results above are static checks only. They do not replace Prisma CLI validation, OpenAPI 3.1 conformance validation with a dedicated validator, or PostgreSQL migration/integration tests.
+
+## Follow-up automation — 2026-11-24
+- Added a GitHub Actions workflow at `.github/workflows/backend-schema-validation.yml`. It runs Prisma CLI validation on pushes and pull requests that change `backend/prisma/**`.
+- Pinned the Prisma CLI to `6.19.0` in `backend/package.json` and added `db:validate` / `db:format` scripts.
+- The workflow is intentionally scoped to schema changes; it has not run yet because `backend/prisma/schema.prisma` has not been committed to this branch.
+- The local draft schema and OpenAPI document still need to be added to the branch before the CI validation can produce a result.
+- Local CLI validation remains blocked by package-download timeout. No pass is claimed.
