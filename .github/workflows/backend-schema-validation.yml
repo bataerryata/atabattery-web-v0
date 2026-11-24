@@ -6,14 +6,11 @@ on:
       - feature/backend-foundation
     paths:
       - "backend/prisma/**"
-      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
   pull_request:
     paths:
       - "backend/prisma/**"
-      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +22,6 @@ concurrency:
 jobs:
   prisma-validate:
     name: Validate Prisma schema
-    if: ${{ hashFiles('backend/prisma/schema.prisma') != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
