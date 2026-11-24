@@ -25,6 +25,7 @@ concurrency:
 jobs:
   prisma-validate:
     name: Validate Prisma schema
+    if: ${{ hashFiles('backend/prisma/schema.prisma') != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
