@@ -34,3 +34,16 @@ Add and test these in reviewed PostgreSQL migrations:
 
 ## Scope boundary
 This review is a static design review, not a successful Prisma validation, migration test, security audit, or production-readiness approval.
+
+
+## Validation run — 2026-11-24
+- OpenAPI YAML parser: PASS (PyYAML); parsed as OpenAPI 3.1.0.
+- OpenAPI structural inventory: 38 paths, 40 HTTP operations, 22 component schemas.
+- All 81 local component references resolve.
+- All operations define responses and summaries.
+- No duplicate model/enum declarations found in the Prisma text.
+- Prisma static structural checks: 46 models, 23 enums; balanced block braces; no unknown field types; 61 explicit relations have existing targets and local FK fields; opposite relation fields were found.
+- Prisma CLI validation: BLOCKED. Attempted `npx --yes prisma@6.19.0 validate`, but package retrieval did not complete before timeout. This is not a schema validation pass.
+- OpenAPI `operationId` values are currently absent. This is valid but adding stable IDs is recommended before generating typed clients.
+
+The results above are static checks only. They do not replace Prisma CLI validation, OpenAPI 3.1 conformance validation with a dedicated validator, or PostgreSQL migration/integration tests.
