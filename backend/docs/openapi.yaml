@@ -40,6 +40,73 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessHealth'
+  /ready:
+    get:
+      tags: [Health]
+      security: []
+      summary: Database readiness check
+      description: Returns ready only when the API can execute a lightweight query against PostgreSQL.
+      responses:
+        '200':
+          description: API and database are ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    required: [status, dependencies, timestamp]
+                    properties:
+                      status:
+                        type: string
+                        const: ready
+                      dependencies:
+                        type: object
+                        properties:
+                          database:
+                            type: string
+                            const: connected
+                      timestamp:
+                        type: string
+                        format: date-time
+        '503':
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, error, data]
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: object
+                    required: [code, message]
+                    properties:
+                      code:
+                        type: string
+                        const: SERVICE_NOT_READY
+                      message:
+                        type: string
+                  data:
+                    type: object
+                    required: [status, dependencies]
+                    properties:
+                      status:
+                        type: string
+                        const: not_ready
+                      dependencies:
+                        type: object
+                        properties:
+                          database:
+                            type: string
+                            const: unavailable
   /auth/otp/request:
     post:
       tags: [Auth]
