@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { prisma } from "./lib/prisma.js";
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(pinoHttp());
 
 const apiPrefix = process.env.API_PREFIX ?? "/api/v1";
 
+// Liveness: confirms that the Node.js process is responding.
 app.get(`${apiPrefix}/health`, (_request, response) => {
   response.status(200).json({
     success: true,
@@ -27,6 +29,33 @@ app.get(`${apiPrefix}/health`, (_request, response) => {
       timestamp: new Date().toISOString(),
     },
   });
+});
+
+// Readiness: confirms that the API can reach PostgreSQL.
+app.get(`${apiPrefix}/ready`, async (_request, response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    response.status(200).json({
+      success: true,
+      data: {
+        status: "ready",
+        dependencies: { database: "connected" },
+        timestamp: new Date().toISOString(),
+      },
+    });
+  } catch {
+    response.status(503).json({
+      success: false,
+      error: {
+        code: "SERVICE_NOT_READY",
+        message: "سرویس هنوز به پایگاه داده متصل نیست.",
+      },
+      data: {
+        status: "not_ready",
+        dependencies: { database: "unavailable" },
+      },
+    });
+  }
 });
 
 app.use((_request, response) => {
