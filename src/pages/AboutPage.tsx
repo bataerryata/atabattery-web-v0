@@ -32,10 +32,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           معرفی {OFFICIAL_CONTACT.parentCompanyFa} و مجموعه تخصصی آتا باتری (ATA Battery)
         </h1>
         <p className="text-xs sm:text-sm text-[#C4C6CD] max-w-3xl leading-relaxed">
-          {OFFICIAL_CONTACT.parentCompanyFa} از سال {OFFICIAL_CONTACT.foundedYearFa} فعالیت خود را در{' '}
-          {OFFICIAL_CONTACT.parkOriginFa} آغاز کرده و {OFFICIAL_CONTACT.productScopeFa} است. آتا باتری
-          (ATA Battery) هویت تخصصی کسب‌وکار باتری این شرکت و عرضه‌کننده برندهای مستقل{' '}
-          {getBrandNamesSummaryFa(BRAND_REGISTRY)} است.
+          {OFFICIAL_CONTACT.businessBrandFa} (ATA Battery)، واحد تخصصی باتری{' '}
+          {OFFICIAL_CONTACT.parentCompanyFa} (تأسیس {OFFICIAL_CONTACT.foundedYearFa}،{' '}
+          {OFFICIAL_CONTACT.parkOriginFa})، در زمینه تأمین و عرضه باتری خودرو فعالیت می‌کند و{' '}
+          برندهای قابل عرضه {getBrandNamesSummaryFa(BRAND_REGISTRY)} را در سبد محصولات خود ارائه
+          می‌دهد.
         </p>
       </div>
 
@@ -44,7 +45,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-[#D4AF37] font-semibold flex items-center gap-2">
             <Building2 className="h-4 w-4" aria-hidden="true" />
-            <span>شرکت مادر و تولیدکننده</span>
+            <span>شرکت مادر و مجموعه فعال در تأمین باتری</span>
           </span>
           <span className="text-[#8294A6]">
             تأسیس {OFFICIAL_CONTACT.foundedYearFa} · {OFFICIAL_CONTACT.parkOriginFa}
@@ -52,20 +53,20 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         </div>
         <h2 className="text-xl font-bold text-[#F2F6F8]">{OFFICIAL_CONTACT.parentCompanyFa}</h2>
         <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-          {OFFICIAL_CONTACT.parentCompanyFa} به عنوان نهاد تولیدی و مهندسی مادر، سبد متنوعی از
-          باتری‌های راه‌انداز برای خودروهای سبک و سنگین، موتورسیکلت و سامانه‌های برق اضطراری (UPS)
-          را توسعه داده و محصولات خود را از طریق ساختار تجاری{' '}
-          <strong className="text-[#00D2F8]">آتا باتری (ATA Battery)</strong> و برندهای مستقل{' '}
+          {OFFICIAL_CONTACT.parentCompanyFa} در مسیر توسعه فعالیت‌های تجاری و سبد محصولات خود،
+          تأمین و عرضه باتری‌های خودروهای سبک و سنگین و اقلام مرتبط را از طریق مجموعه{' '}
+          <strong className="text-[#00D2F8]">آتا باتری (ATA Battery)</strong> انجام می‌دهد. در
+          حال حاضر برندهای قابل عرضه{' '}
           <strong className="text-[#F2F6F8]">{getBrandNamesSummaryFa(BRAND_REGISTRY)}</strong> در
-          بازار عرضه می‌کند.
+          سبد عرضه این مجموعه قرار دارند.
         </p>
       </div>
 
-      {/* Brand Architecture Matrix: ATA Battery -> BRAND_REGISTRY */}
+      {/* Brand Architecture Matrix: ATA Battery -> Supplied Brands */}
       <div className="ata-card rounded-xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#202D3A] pb-4">
           <h2 className="text-xl font-bold text-[#F2F6F8]">
-            ساختار برندهای کسب‌وکار و محصولات
+            آتا باتری و برندهای قابل عرضه
           </h2>
           <div className="flex flex-wrap items-center gap-4">
             {BRAND_REGISTRY.map((brand, idx) => (
@@ -80,13 +81,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-[#C4C6CD] leading-relaxed">
           <div className="p-5 rounded-lg bg-[#F2F6F8] text-[#001325] border border-[#202D3A]/20 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#001F39]">هویت تجاری کسب‌وکار باتری</span>
+              <span className="text-xs font-bold text-[#001F39]">تأمین و عرضه باتری خودرو</span>
             </div>
             <OfficialAtaLogo size="md" surface="clean" showPersianLabel={false} />
             <h3 className="text-base font-bold text-[#001325]">آتا باتری (ATA Battery)</h3>
             <p className="text-xs sm:text-sm text-[#202D3A]">
-              بازوی تخصصی بازاریابی، فروش، شبکه نمایندگان، خرید و تعویض باتری فرسوده تمام برندها
-              و خدمات گارانتی باتری‌های شرکت قلب صنعت جهان.
+              مجموعه تخصصی تأمین و عرضه باتری خودرو، پشتیبانی خرید، خدمات گارانتی و پذیرش باتری
+              فرسوده تمام برندها همزمان با خرید باتری جدید.
             </p>
           </div>
 
@@ -98,10 +99,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             >
               <div className="text-xs font-semibold" style={{ color: brand.accentHex }}>
                 {brand.publicationStatus === 'published'
-                  ? 'برند تولیدی فعال با کاتالوگ رسمی'
-                  : brand.publicationStatus === 'coming-soon'
-                    ? 'برند تولیدی در حال توسعه'
-                    : 'برند مستقل (استعلامی)'}
+                  ? 'برند قابل عرضه (دارای کاتالوگ رسمی)'
+                  : 'برند قابل عرضه (نیازمند استعلام)'}
               </div>
               <h3 className="text-base font-bold text-[#F2F6F8]">
                 {brand.nameFa} ({brand.nameEn})
@@ -131,10 +130,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <Eye className="h-4 w-4" aria-hidden="true" />
             <span>چشم‌انداز</span>
           </div>
-          <h2 className="text-lg font-bold text-[#F2F6F8]">استانداردسازی تجربه انتخاب و خدمات</h2>
+          <h2 className="text-lg font-bold text-[#F2F6F8]">ساده‌تر کردن انتخاب و خدمات باتری</h2>
           <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-            تبدیل شدن به مرجع شفاف فنی برای انتخاب، تامین، تعویض داغی و پشتیبانی باتری خودرو با
-            تکیه بر داده‌های دقیق مهندسی.
+            فراهم کردن امکان مقایسه دقیق مشخصات فنی، انتخاب آسان‌تر باتری مناسب خودرو و دریافت
+            خدمات پشتیبانی و تعویض باتری فرسوده برای مشتریان و ناوگان‌ها.
           </p>
         </div>
 
@@ -156,20 +155,20 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <div className="lg:col-span-6 space-y-4">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00D2F8]">
             <Cpu className="h-4 w-4" aria-hidden="true" />
-            <span>جایگاه فناوری و کیفیت</span>
+            <span>مشخصات فنی محصولات عرضه‌شده</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-[#F2F6F8]">
-            فناوری صفحات اکسپند شده و استاندارد ملی ایران
+            صفحات اکسپند شده و استاندارد ملی ایران در کاتالوگ زیما
           </h2>
           <p className="text-sm text-[#C4C6CD] leading-relaxed">
-            در طراحی صفحات باتری‌های زیما از شبکه فلزی اکسپند شده (Expanded Metal Grids) با آلیاژ
-            سرب-کلسیم استفاده می‌شود که موجب هدایت یکنواخت جریان، کاهش نرخ تخلیه خودبه‌خود و افزایش
-            پایداری مکانیکی در برابر لرزش می‌شود.
+            در طراحی صفحات باتری‌های ثبت‌شده در کاتالوگ زیما از شبکه فلزی اکسپند شده (Expanded Metal
+            Grids) با آلیاژ سرب-کلسیم استفاده می‌شود که موجب هدایت یکنواخت جریان، کاهش تخلیه
+            خودبه‌خود و پایداری مناسب در برابر لرزش می‌شود.
           </p>
           <div className="p-4 rounded-lg bg-[#001325] border border-[#202D3A] flex items-center gap-3 text-xs">
             <Award className="h-5 w-5 text-[#D4AF37] shrink-0" aria-hidden="true" />
             <span className="text-[#F2F6F8]">
-              دارای شماره استاندارد ملی ایران (سری سواری زیما):{' '}
+              شماره استاندارد ملی ایران ثبت‌شده در کاتالوگ:{' '}
               <strong className="font-spec text-[#D4AF37]" dir="ltr">
                 {OFFICIAL_CONTACT.isiriStandard}
               </strong>

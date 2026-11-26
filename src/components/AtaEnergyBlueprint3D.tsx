@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Layers, Box, RotateCcw } from 'lucide-react';
+import { Box, Layers, X } from 'lucide-react';
 import {
   computeBlueprintState,
   type BlueprintChoreographyState,
@@ -77,16 +77,16 @@ function createBatteryLabelTexture(renderer: THREE.WebGLRenderer): THREE.CanvasT
     ctx.fillRect(28, 36, 110, 4);
 
     ctx.fillStyle = '#F2F6F8';
-    ctx.font = 'bold 48px "Space Grotesk", sans-serif';
-    ctx.fillText('ZIMA · SMF', 28, 104);
+    ctx.font = 'bold 46px "Space Grotesk", sans-serif';
+    ctx.fillText('ATA BATTERY', 28, 102);
 
     ctx.fillStyle = '#00D2F8';
     ctx.font = '600 24px "Space Grotesk", sans-serif';
-    ctx.fillText('12V · EXPANDED Ca/Ca GRID', 28, 148);
+    ctx.fillText('12V · AUTOMOTIVE & HEAVY-DUTY', 28, 148);
 
     ctx.fillStyle = '#8294A6';
     ctx.font = '500 20px "Space Grotesk", sans-serif';
-    ctx.fillText('ATA BATTERY · GHALB SANAT JAHAN', 28, 204);
+    ctx.fillText('ZIMA · ASA SUPPLY PORTFOLIO', 28, 204);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -130,33 +130,32 @@ function createParticleDotTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-type CalloutKey = 'grid' | 'capacity' | 'warranty';
+type BatteryPartKey = 'casing' | 'plates' | 'terminals';
 
-const VERIFIED_CALLOUTS: Record<
-  CalloutKey,
-  { code: string; titleFa: string; detailFa: string }
+const BATTERY_PARTS: Record<
+  BatteryPartKey,
+  { titleFa: string; detailFa: string }
 > = {
-  grid: {
-    code: 'EXPANDED Ca/Ca',
-    titleFa: 'صفحات اکسپند شده سرب-کلسیم',
-    detailFa: 'ساختار یکپارچه شبکه برای هدایت یکنواخت و پایداری ولتاژ در استارت سرد',
+  casing: {
+    titleFa: 'بدنه و قالب',
+    detailFa: 'قالب استاندارد سواری (L2/L3) و سنگین (سری B) با پایه نگه‌دارنده B13 یا B00.',
   },
-  capacity: {
-    code: 'L2 · L3 · B',
-    titleFa: 'سبد ۵۰ تا ۲۰۰ آمپرساعت زیما',
-    detailFa: '۵۰ تا ۷۴ Ah سواری (سیلد SMF) و ۱۵۰ / ۲۰۰ Ah سنگین (سیلد و غیرسیلد)',
+  plates: {
+    titleFa: 'صفحات داخلی',
+    detailFa: 'صفحات اکسپند شده سرب-کلسیم در ۶ سلول برای پایداری ولتاژ هنگام استارت.',
   },
-  warranty: {
-    code: 'ISIRI 7788534005',
-    titleFa: 'استاندارد ملی و ضمانت سری سواری',
-    detailFa: '۱۴ ماه ضمانت تعویض سری سواری زیما · تولید شرکت قلب صنعت جهان',
+  terminals: {
+    titleFa: 'درپوش و قطب‌ها',
+    detailFa: 'درپوش سیلد (MF) یا قابل سرویس در مدل‌های سنگین همراه با قطب استاندارد T1.',
   },
 };
 
 export const AtaEnergyBlueprint3D: React.FC = () => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const svgLinesRef = useRef<SVGSVGElement | null>(null);
-  const modeRef = useRef<BlueprintInspectionMode>('auto');
+  const modeRef = useRef<BlueprintInspectionMode>('assembled');
+  const activePartRef = useRef<BatteryPartKey | null>(null);
+  const pinnedPartRef = useRef<BatteryPartKey | null>(null);
   const pointerActiveRef = useRef<boolean>(false);
   const isVisibleRef = useRef<boolean>(true);
   const resumeLoopRef = useRef<(() => void) | null>(null);
@@ -167,12 +166,12 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
   );
   const requestRenderRef = useRef<(() => void) | null>(null);
 
-  const [inspectionMode, setInspectionMode] = useState<BlueprintInspectionMode>('auto');
+  const [inspectionMode, setInspectionMode] = useState<BlueprintInspectionMode>('assembled');
   const [stage, setStage] = useState<BlueprintChoreographyState['stage']>('wireframe-materialize');
   const [pointerActive, setPointerActive] = useState(false);
-  const [hoveredCallout, setHoveredCallout] = useState<CalloutKey | null>(null);
-  const [pinnedCallout, setPinnedCallout] = useState<CalloutKey | null>(null);
-  const activeCallout = pinnedCallout ?? hoveredCallout;
+  const [hoveredPart, setHoveredPart] = useState<BatteryPartKey | null>(null);
+  const [pinnedPart, setPinnedPart] = useState<BatteryPartKey | null>(null);
+  const activePart = pinnedPart ?? hoveredPart;
   const [webglFallback, setWebglFallback] = useState(false);
   const [webglReady, setWebglReady] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
@@ -188,6 +187,12 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
     modeRef.current = inspectionMode;
     requestRenderRef.current?.();
   }, [inspectionMode]);
+
+  useEffect(() => {
+    activePartRef.current = activePart;
+    pinnedPartRef.current = pinnedPart;
+    requestRenderRef.current?.();
+  }, [activePart, pinnedPart]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -922,35 +927,99 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
     floorGlow.position.y = -1.42;
     scene.add(floorGlow);
 
-    // Pointer parallax & hover/touch intensity state (zero GC in loop)
+    // Tag physical 3D parts for lightweight raycast hover & click selection (skipping cutaway glass pane)
+    const interactables: THREE.Object3D[] = [];
+    const registerPartMeshes = (group: THREE.Group, partKey: BatteryPartKey, skipObj?: THREE.Object3D) => {
+      group.traverse((child) => {
+        if (child === skipObj) return;
+        if ((child as THREE.Mesh).isMesh) {
+          child.userData.partKey = partKey;
+          interactables.push(child);
+        }
+      });
+    };
+    registerPartMeshes(lowerCaseGroup, 'casing', windowPane);
+    registerPartMeshes(internalPlatesGroup, 'plates');
+    registerPartMeshes(topLidGroup, 'terminals');
+    registerPartMeshes(terminalsGroup, 'terminals');
+
+    // Raycaster & pointer interaction (zero GC allocation in render loop)
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
     let targetPointerX = 0;
     let targetPointerY = 0;
     let smoothPointerX = 0;
     let smoothPointerY = 0;
     let smoothCyanBoost = 0;
+    let downClientX = 0;
+    let downClientY = 0;
+    let lastPickedPart: BatteryPartKey | null = null;
+    let lastPickCheckMs = 0;
+
+    const pickPartAtEvent = (e: PointerEvent): BatteryPartKey | null => {
+      const b = container.getBoundingClientRect();
+      if (!b.width || !b.height) return null;
+      pointerNdc.x = ((e.clientX - b.left) / b.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - b.top) / b.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      const hitKey = hits[0]?.object?.userData?.partKey as BatteryPartKey | undefined;
+      return hitKey ?? null;
+    };
 
     const onPointerEnter = () => {
       pointerActiveRef.current = true;
       setPointerActive(true);
     };
+    const onPointerDown = (e: PointerEvent) => {
+      downClientX = e.clientX;
+      downClientY = e.clientY;
+    };
     const onPointerMove = (e: PointerEvent) => {
       pointerActiveRef.current = true;
       setPointerActive(true);
-      if (reducedMotionRef.current) return;
       const b = container.getBoundingClientRect();
       if (!b.width || !b.height) return;
-      targetPointerX = ((e.clientX - b.left) / b.width - 0.5) * 2;
-      targetPointerY = ((e.clientY - b.top) / b.height - 0.5) * 2;
+      if (!reducedMotionRef.current) {
+        targetPointerX = ((e.clientX - b.left) / b.width - 0.5) * 2;
+        targetPointerY = ((e.clientY - b.top) / b.height - 0.5) * 2;
+      }
+      const now = performance.now();
+      if (now - lastPickCheckMs > 45) {
+        lastPickCheckMs = now;
+        const picked = pickPartAtEvent(e);
+        container.style.cursor = picked ? 'pointer' : 'default';
+        if (picked !== lastPickedPart) {
+          lastPickedPart = picked;
+          setHoveredPart(picked);
+        }
+      }
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      const dx = Math.abs(e.clientX - downClientX);
+      const dy = Math.abs(e.clientY - downClientY);
+      if (dx > 8 || dy > 8) return;
+      const picked = pickPartAtEvent(e);
+      if (picked) {
+        setPinnedPart((prev) => (prev === picked ? null : picked));
+      } else if (pinnedPartRef.current !== null) {
+        setPinnedPart(null);
+      }
     };
     const onPointerLeave = () => {
       pointerActiveRef.current = false;
       setPointerActive(false);
+      lastPickedPart = null;
+      setHoveredPart(null);
+      container.style.cursor = 'default';
       targetPointerX = 0;
       targetPointerY = 0;
     };
 
     container.addEventListener('pointerenter', onPointerEnter);
+    container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerUp);
     container.addEventListener('pointerleave', onPointerLeave);
 
     if (!isSoftwareGl) {
@@ -959,6 +1028,9 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
 
     // State smoothing vars
     let smoothExplode = 0;
+    let smoothCasingHighlight = 0;
+    let smoothPlatesHighlight = 0;
+    let smoothTerminalsHighlight = 0;
     let frameId = 0;
     let startTime = performance.now();
     let lastTime = startTime;
@@ -972,36 +1044,87 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
     const applySceneAtTime = (elapsed: number, delta: number, forceSync = false) => {
       const reduced = reducedMotionRef.current;
       const state = computeBlueprintState(elapsed, reduced, modeRef.current);
+      const focusedPart = activePartRef.current;
 
       if (
         state.stage !== currentStage &&
-        (forceSync || modeRef.current !== 'auto' || elapsed - lastStageSync > 0.12)
+        (forceSync || elapsed - lastStageSync > 0.12)
       ) {
         currentStage = state.stage;
         lastStageSync = elapsed;
         setStage(state.stage);
       }
 
-      // Smooth exponential damping for exploded-view transitions, parallax & hover cyan boost
-      const dampLambda = reduced ? 60 : 5.5;
-      smoothExplode = THREE.MathUtils.damp(smoothExplode, state.explodeFactor, dampLambda, delta);
+      // Open exploded layer smoothly whenever user inspects internal plates or chooses exploded view
+      const targetExplode =
+        focusedPart === 'plates' ? Math.max(state.explodeFactor, 0.86) : state.explodeFactor;
+
+      const dampLambda = reduced ? 60 : 6.0;
+      smoothExplode = THREE.MathUtils.damp(smoothExplode, targetExplode, dampLambda, delta);
       smoothPointerX = THREE.MathUtils.damp(smoothPointerX, targetPointerX, 4.5, delta);
       smoothPointerY = THREE.MathUtils.damp(smoothPointerY, targetPointerY, 4.5, delta);
       smoothCyanBoost = THREE.MathUtils.damp(
         smoothCyanBoost,
-        pointerActiveRef.current ? 1 : 0,
+        pointerActiveRef.current || focusedPart !== null ? 1 : 0,
         5.5,
         delta,
       );
 
-      // Materialization opacity ramp + hover illumination boost
-      wireMat.opacity = Math.min(1, state.wireframeOpacity * (1 + 0.24 * smoothCyanBoost));
-      wireSepMat.opacity = Math.min(1, state.wireframeOpacity * (0.68 + 0.18 * smoothCyanBoost));
-      wireGoldMat.opacity = Math.min(1, state.wireframeOpacity * 0.92);
+      smoothCasingHighlight = THREE.MathUtils.damp(
+        smoothCasingHighlight,
+        focusedPart === 'casing' ? 1 : 0,
+        7.5,
+        delta,
+      );
+      smoothPlatesHighlight = THREE.MathUtils.damp(
+        smoothPlatesHighlight,
+        focusedPart === 'plates' ? 1 : 0,
+        7.5,
+        delta,
+      );
+      smoothTerminalsHighlight = THREE.MathUtils.damp(
+        smoothTerminalsHighlight,
+        focusedPart === 'terminals' ? 1 : 0,
+        7.5,
+        delta,
+      );
+
+      // Materialization opacity ramp + part focus emissive highlights
+      wireMat.opacity = Math.min(1, state.wireframeOpacity * (1 + 0.25 * smoothCyanBoost));
+      wireSepMat.opacity = Math.min(
+        1,
+        state.wireframeOpacity * (0.68 + 0.28 * smoothPlatesHighlight),
+      );
+      wireGoldMat.opacity = Math.min(
+        1,
+        state.wireframeOpacity * (0.85 + 0.25 * Math.max(smoothTerminalsHighlight, smoothPlatesHighlight)),
+      );
       cyanRimLight.intensity = 2.35 + 0.72 * smoothCyanBoost;
       turquoiseSweepLight.intensity = 2.6 + 0.75 * smoothCyanBoost;
 
-      // Eliminate Beer-Lambert milky stacking across 102 internal plates/separators during wireframe mode
+      caseMat.emissive.setHex(0x006c8a);
+      caseMat.emissiveIntensity = smoothCasingHighlight * 0.72;
+      flangeMat.emissive.setHex(0x0088ab);
+      flangeMat.emissiveIntensity = smoothCasingHighlight * 0.65;
+      partitionMat.emissive.setHex(0x007799);
+      partitionMat.emissiveIntensity = smoothCasingHighlight * 0.5;
+
+      negPlateMat.emissive.setHex(0x008fb3);
+      negPlateMat.emissiveIntensity = smoothPlatesHighlight * 0.75;
+      posPlateMat.emissive.setHex(0xb88628);
+      posPlateMat.emissiveIntensity = smoothPlatesHighlight * 0.65;
+      separatorMat.emissive.setHex(0x06748f);
+      separatorMat.emissiveIntensity = 0.42 + smoothPlatesHighlight * 0.85;
+
+      lidMat.emissive.setHex(0x006c8a);
+      lidMat.emissiveIntensity = smoothTerminalsHighlight * 0.68;
+      goldTerminalMat.emissive.setHex(0xd4af37);
+      goldTerminalMat.emissiveIntensity = smoothTerminalsHighlight * 0.72;
+      cyanCollarMat.emissive.setHex(0x00d2f8);
+      cyanCollarMat.emissiveIntensity = smoothTerminalsHighlight * 0.8;
+      negativePostMat.emissive.setHex(0x00a8cc);
+      negativePostMat.emissiveIntensity = smoothTerminalsHighlight * 0.62;
+
       const denseFillReveal =
         state.solidReveal < 0.35 ? 0 : Math.min(1, (state.solidReveal - 0.35) / 0.65);
       const showPlateSolids = denseFillReveal > 0.02;
@@ -1023,24 +1146,20 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
         }
       }
 
-      // Exploded-view layer offsets: lift complete plate assembly clear above lower chamber walls while keeping full stack centered above dock
       internalPlatesGroup.position.y = smoothExplode * 1.18;
       topLidGroup.position.y = smoothExplode * 1.44;
       terminalsGroup.position.y = smoothExplode * 1.62;
 
-      // Floating depth + adaptive vertical centering during explode + subtle pointer parallax rotation
       batteryRoot.position.y = 0.04 - smoothExplode * 0.28 + state.floatY;
       batteryRoot.rotation.y = -0.32 + state.baseYawOffset + smoothPointerX * 0.18;
       batteryRoot.rotation.x = 0.08 + smoothPointerY * 0.09;
 
-      // Vertical luminous scanning beam
       scanBeamGroup.visible = state.scanBeamOpacity > 0.02;
       scanBeamGroup.position.y =
         state.scanBeamNormalizedY * (0.94 + smoothExplode * 0.62) + smoothExplode * 0.58;
       scanPlaneMat.opacity = (0.45 + 0.12 * smoothCyanBoost) * state.scanBeamOpacity;
       scanBorderMat.opacity = 0.92 * state.scanBeamOpacity;
 
-      // Progressive SVG blueprint line drawing (zero React re-renders)
       if (svgLinesRef.current) {
         const drawProgress = state.blueprintDrawProgress;
         const drawEls = svgLinesRef.current.querySelectorAll<SVGGeometryElement>('[data-blueprint-draw]');
@@ -1051,7 +1170,6 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
         });
       }
 
-      // Subtle orbiting turquoise & metallic-gold surface light sweeps
       if (!reduced) {
         turquoiseSweepLight.position.x = Math.cos(elapsed * 0.55) * 2.5;
         turquoiseSweepLight.position.z = Math.sin(elapsed * 0.55) * 2.3;
@@ -1060,8 +1178,8 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
 
         cyanPoints.rotation.y = elapsed * 0.07;
         goldPoints.rotation.y = -elapsed * 0.05;
-        cyanPtsMat.opacity = 0.38 + 0.25 * Math.sin(elapsed * 1.3) + 0.12 * smoothCyanBoost;
-        goldPtsMat.opacity = 0.3 + 0.22 * Math.cos(elapsed * 1.1);
+        cyanPtsMat.opacity = 0.36 + 0.22 * Math.sin(elapsed * 1.3) + 0.14 * smoothCyanBoost;
+        goldPtsMat.opacity = 0.28 + 0.2 * Math.cos(elapsed * 1.1);
       } else {
         cyanPtsMat.opacity = 0.35 + 0.12 * smoothCyanBoost;
         goldPtsMat.opacity = 0.28;
@@ -1195,7 +1313,9 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
       clearTimeout(frameId);
       window.removeEventListener('resize', onResize);
       container.removeEventListener('pointerenter', onPointerEnter);
+      container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointerleave', onPointerLeave);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       for (const d of disposables) {
@@ -1205,16 +1325,7 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
     };
   }, [isCompactViewport]);
 
-  const stageLabelFa =
-    stage === 'wireframe-materialize'
-      ? 'شکل‌گیری شبکه مهندسی سه‌بعدی'
-      : stage === 'exploded-inspect'
-        ? 'نمای لایه‌باز صفحات اکسپند شده'
-        : stage === 'solid-scan'
-          ? 'اسکن پرتو فیروزه‌ای ساختار بدنه'
-          : 'مدل کامل مهندسی ۱۲ ولت آتا باتری';
-
-  const activeInfo = activeCallout ? VERIFIED_CALLOUTS[activeCallout] : null;
+  const activeInfo = activePart ? BATTERY_PARTS[activePart] : null;
 
   return (
     <div className="space-y-3">
@@ -1222,15 +1333,15 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
         data-testid="ata-blueprint-3d"
         data-blueprint-stage={stage}
         data-blueprint-mode={inspectionMode}
-        data-blueprint-hover={String(pointerActive || activeCallout !== null)}
+        data-blueprint-part={activePart ?? 'none'}
+        data-blueprint-hover={String(pointerActive || activePart !== null)}
         data-webgl-ready={String(webglReady && !webglFallback)}
         className={`relative rounded-2xl overflow-hidden border bg-[#030B14] transition-colors duration-300 aspect-[16/10] sm:aspect-[16/9] select-none ${
-          pointerActive || activeCallout
+          pointerActive || activePart
             ? 'border-[#00D2F8]/55 shadow-[0_24px_65px_rgba(0,210,248,0.16)]'
             : 'border-[#00D2F8]/25 shadow-[0_24px_60px_rgba(0,0,0,0.8)]'
         }`}
       >
-        {/* Subtle deep-navy blueprint backdrop radial */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 ata-blueprint-grid opacity-80"
@@ -1240,7 +1351,7 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
           className="pointer-events-none absolute inset-0 transition-opacity duration-300"
           style={{
             background:
-              pointerActive || activeCallout
+              pointerActive || activePart
                 ? 'radial-gradient(ellipse at 50% 48%, rgba(0, 210, 248, 0.20) 0%, rgba(212, 175, 55, 0.07) 40%, rgba(3, 11, 20, 0.92) 78%)'
                 : 'radial-gradient(ellipse at 50% 48%, rgba(0, 210, 248, 0.14) 0%, rgba(212, 175, 55, 0.05) 38%, rgba(3, 11, 20, 0.92) 78%)',
           }}
@@ -1250,17 +1361,16 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
         {!webglFallback ? (
           <div
             ref={mountRef}
-            aria-label="مدل سه‌بعدی تعاملی باتری خودرویی آتا باتری با نمایش لایه‌باز و پرتو اسکن فیروزه‌ای"
+            aria-label="نمای سه‌بعدی تعاملی بخش‌های باتری ۱۲ ولت"
             className="relative z-10 w-full h-full"
           />
         ) : (
-          /* Clean architectural SVG fallback if WebGL is unavailable */
           <div className="relative z-10 w-full h-full flex items-center justify-center p-6">
             <svg
               viewBox="0 0 420 260"
               className="w-full max-w-[380px] h-auto"
               role="img"
-              aria-label="نمای مهندسی باتری ۱۲ ولت آتا باتری"
+              aria-label="نمای تعاملی باتری ۱۲ ولت"
             >
               <rect
                 x="70"
@@ -1268,21 +1378,39 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
                 width="280"
                 height="136"
                 rx="8"
-                fill="#091826"
+                fill={activePart === 'casing' ? '#0f2c44' : '#091826'}
                 stroke="#00D2F8"
-                strokeWidth="1.8"
+                strokeWidth={activePart === 'casing' ? '2.8' : '1.8'}
               />
-              <rect x="64" y="48" width="292" height="18" rx="4" fill="#11283d" stroke="#00D2F8" />
+              <rect
+                x="64"
+                y="48"
+                width="292"
+                height="18"
+                rx="4"
+                fill={activePart === 'terminals' ? '#173a58' : '#11283d'}
+                stroke="#00D2F8"
+                strokeWidth={activePart === 'terminals' ? '2.4' : '1.4'}
+              />
               <rect x="96" y="32" width="22" height="16" rx="3" fill="#4de2fa" />
               <rect x="302" y="32" width="22" height="16" rx="3" fill="#D4AF37" />
               {[115, 165, 215, 265, 315].map((xp) => (
-                <line key={xp} x1={xp} y1="78" x2={xp} y2="180" stroke="#00D2F8" strokeOpacity="0.45" />
+                <line
+                  key={xp}
+                  x1={xp}
+                  y1="78"
+                  x2={xp}
+                  y2="180"
+                  stroke={activePart === 'plates' ? '#4DE2FA' : '#00D2F8'}
+                  strokeWidth={activePart === 'plates' ? '2.4' : '1.2'}
+                  strokeOpacity={activePart === 'plates' ? '0.95' : '0.45'}
+                />
               ))}
             </svg>
           </div>
         )}
 
-        {/* 2D Technical Blueprint Linework, Dimension Indicators & Cyan Energy Pulses (Zero Center Occlusion) */}
+        {/* Minimal corner registration brackets & subtle highlight lines */}
         <svg
           ref={svgLinesRef}
           viewBox="0 0 640 360"
@@ -1290,97 +1418,51 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 w-full h-full"
         >
-          {/* Corner engineering registration brackets positioned outside text captions */}
           <path d="M12 28 V12 H28" fill="none" stroke="#00D2F8" strokeOpacity="0.55" strokeWidth="1.5" />
           <path d="M628 28 V12 H612" fill="none" stroke="#00D2F8" strokeOpacity="0.55" strokeWidth="1.5" />
           <path d="M12 332 V348 H28" fill="none" stroke="#D4AF37" strokeOpacity="0.5" strokeWidth="1.5" />
           <path d="M628 332 V348 H612" fill="none" stroke="#D4AF37" strokeOpacity="0.5" strokeWidth="1.5" />
 
-          {/* Technical connection lines progressively drawn via blueprintDrawProgress + cyan energy pulses */}
           <path
             d="M40 96 H112 L144 128"
             fill="none"
             stroke="#00D2F8"
-            strokeOpacity={activeCallout === 'grid' || pointerActive ? '0.82' : '0.45'}
-            strokeWidth={activeCallout === 'grid' ? '1.8' : '1.2'}
+            strokeOpacity={activePart === 'plates' ? '0.9' : '0.35'}
+            strokeWidth={activePart === 'plates' ? '1.8' : '1.1'}
             data-blueprint-draw="120"
           />
-          <circle cx="40" cy="96" r={activeCallout === 'grid' ? '4.2' : '2.8'} fill="#00D2F8" />
-          {!prefersReducedMotion && !isCompactViewport && (
-            <path
-              d="M40 96 H112 L144 128"
-              fill="none"
-              stroke="#70ECFF"
-              strokeWidth="1.8"
-              className="ata-energy-flow"
-            />
-          )}
+          <circle cx="40" cy="96" r={activePart === 'plates' ? '4.2' : '2.5'} fill="#00D2F8" />
 
           <path
             d="M600 108 H522 L490 136"
             fill="none"
             stroke="#D4AF37"
-            strokeOpacity={activeCallout === 'capacity' || pointerActive ? '0.85' : '0.48'}
-            strokeWidth={activeCallout === 'capacity' ? '1.8' : '1.2'}
+            strokeOpacity={activePart === 'terminals' ? '0.92' : '0.35'}
+            strokeWidth={activePart === 'terminals' ? '1.8' : '1.1'}
             data-blueprint-draw="120"
           />
-          <circle cx="600" cy="108" r={activeCallout === 'capacity' ? '4.2' : '2.8'} fill="#D4AF37" />
-
-          {/* Lower dimension callout rail cleanly above bottom inspection dock */}
-          <line
-            x1="185"
-            y1="292"
-            x2="455"
-            y2="292"
-            stroke="#00D2F8"
-            strokeOpacity={activeCallout === 'warranty' || pointerActive ? '0.68' : '0.32'}
-            strokeWidth="1"
-            data-blueprint-draw="270"
-          />
-          <line x1="185" y1="286" x2="185" y2="298" stroke="#00D2F8" strokeOpacity="0.48" strokeWidth="1" />
-          <line x1="455" y1="286" x2="455" y2="298" stroke="#00D2F8" strokeOpacity="0.48" strokeWidth="1" />
+          <circle cx="600" cy="108" r={activePart === 'terminals' ? '4.2' : '2.5'} fill="#D4AF37" />
         </svg>
 
-        {/* Top Subtle Engineering Caption (Padded cleanly inside corner registration brackets) */}
-        <div className="pointer-events-none absolute top-3.5 inset-x-7 z-30 flex items-center justify-between gap-2 text-[11px]">
-          <span className="font-spec text-[#00D2F8] tracking-wide" dir="ltr">
-            12V · EXPANDED Ca/Ca
-          </span>
-          <span className="text-[#C4C6CD] truncate">{stageLabelFa}</span>
-        </div>
-
-        {/* Bottom Compact Inspection Dock (No backdrop-filter over WebGL per performance spec) */}
-        <div className="absolute bottom-3 inset-x-3 z-30 flex flex-wrap items-center justify-between gap-2">
+        {/* Minimal View Toggle Dock (No auto-cycle or permanent descriptive overlays) */}
+        <div className="absolute bottom-3 right-3 z-30">
           <div
             role="group"
-            aria-label="حالت نمایش مدل مهندسی سه‌بعدی"
+            aria-label="نمای کلی یا لایه‌باز باتری"
             className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#030B14]/92 border border-[#202D3A]"
           >
             <button
               type="button"
-              data-testid="blueprint-mode-auto"
-              onClick={() => setInspectionMode('auto')}
+              data-testid="blueprint-mode-assembled"
+              onClick={() => setInspectionMode('assembled')}
               className={`min-h-[30px] px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                inspectionMode === 'auto'
-                  ? 'bg-[#00D2F8] text-[#001325]'
-                  : 'text-[#C4C6CD] hover:text-[#F2F6F8]'
-              }`}
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              <span>چرخه خودکار</span>
-            </button>
-            <button
-              type="button"
-              data-testid="blueprint-mode-wireframe"
-              onClick={() => setInspectionMode('wireframe')}
-              className={`min-h-[30px] px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                inspectionMode === 'wireframe'
+                inspectionMode === 'assembled'
                   ? 'bg-[#00D2F8] text-[#001325]'
                   : 'text-[#C4C6CD] hover:text-[#F2F6F8]'
               }`}
             >
               <Box className="h-3 w-3" aria-hidden="true" />
-              <span>شبکه سه‌بعدی</span>
+              <span>نمای کامل</span>
             </button>
             <button
               type="button"
@@ -1396,60 +1478,66 @@ export const AtaEnergyBlueprint3D: React.FC = () => {
               <span>نمای لایه‌باز</span>
             </button>
           </div>
-
-          <span className="hidden sm:inline font-spec text-[11px] text-[#8294A6] bg-[#030B14]/88 px-2.5 py-1 rounded border border-[#202D3A]" dir="ltr">
-            ATA ENERGY BLUEPRINT
-          </span>
         </div>
       </div>
 
-      {/* Limited Verified Technical Connection Indicators & Interactive Reveal Strip */}
+      {/* Interactive Battery Parts Strip — Short explanation appears ONLY while a part is hovered or selected */}
       <div className="space-y-2">
         <div
           role="group"
-          aria-label="نقاط اتصال و مشخصات فنی تاییدشده باتری"
+          aria-label="انتخاب بخش‌های باتری برای مشاهده توضیح"
           className="grid grid-cols-3 gap-2"
         >
-          {(Object.keys(VERIFIED_CALLOUTS) as CalloutKey[]).map((key) => {
-            const item = VERIFIED_CALLOUTS[key];
-            const isSelected = activeCallout === key;
-            const isPinned = pinnedCallout === key;
+          {(Object.keys(BATTERY_PARTS) as BatteryPartKey[]).map((key) => {
+            const item = BATTERY_PARTS[key];
+            const isSelected = activePart === key;
+            const isPinned = pinnedPart === key;
             return (
               <button
                 key={key}
                 type="button"
                 data-testid={`blueprint-node-${key}`}
                 aria-pressed={isPinned}
-                onMouseEnter={() => setHoveredCallout(key)}
-                onMouseLeave={() => setHoveredCallout((prev) => (prev === key ? null : prev))}
-                onFocus={() => setHoveredCallout(key)}
-                onBlur={() => setHoveredCallout((prev) => (prev === key ? null : prev))}
-                onClick={() => setPinnedCallout((prev) => (prev === key ? null : key))}
-                className={`text-right px-2.5 py-2 rounded-lg border text-[11px] transition-colors ${
+                onMouseEnter={() => setHoveredPart(key)}
+                onMouseLeave={() => setHoveredPart((prev) => (prev === key ? null : prev))}
+                onFocus={() => setHoveredPart(key)}
+                onBlur={() => setHoveredPart((prev) => (prev === key ? null : prev))}
+                onClick={() => setPinnedPart((prev) => (prev === key ? null : key))}
+                className={`text-center px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                   isSelected
-                    ? 'bg-[#00D2F8]/15 border-[#00D2F8] text-[#F2F6F8]'
-                    : 'bg-[#07111D]/85 border-[#202D3A] hover:border-[#00D2F8]/55 text-[#C4C6CD]'
+                    ? 'bg-[#00D2F8]/15 border-[#00D2F8] text-[#00D2F8]'
+                    : 'bg-[#07111D]/85 border-[#202D3A] hover:border-[#00D2F8]/55 text-[#C4C6CD] hover:text-[#F2F6F8]'
                 }`}
               >
-                <div className="font-spec text-[10px] text-[#00D2F8] truncate" dir="ltr">
-                  {item.code}
-                </div>
-                <div className="font-semibold truncate mt-0.5">{item.titleFa}</div>
+                {item.titleFa}
               </button>
             );
           })}
         </div>
 
-        {activeInfo && (
-          <div
-            data-testid="blueprint-callout-detail"
-            className="px-3.5 py-2.5 rounded-lg bg-[#07111D] border border-[#00D2F8]/40 text-xs text-[#C4C6CD] flex items-center justify-between gap-2"
-          >
-            <span>
-              <strong className="text-[#00D2F8]">{activeInfo.titleFa}:</strong> {activeInfo.detailFa}
-            </span>
-          </div>
-        )}
+        <div className="min-h-[52px] flex items-start">
+          {activeInfo && (
+            <div
+              data-testid="blueprint-callout-detail"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#07111D] border border-[#00D2F8]/45 text-xs text-[#C4C6CD] flex items-center justify-between gap-2"
+            >
+              <span>
+                <strong className="text-[#00D2F8]">{activeInfo.titleFa}:</strong>{' '}
+                {activeInfo.detailFa}
+              </span>
+              {pinnedPart && (
+                <button
+                  type="button"
+                  onClick={() => setPinnedPart(null)}
+                  aria-label="بستن توضیح بخش انتخاب‌شده"
+                  className="text-[#8294A6] hover:text-[#F2F6F8] p-1 rounded shrink-0"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

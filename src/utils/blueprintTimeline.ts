@@ -25,7 +25,7 @@ export interface BlueprintChoreographyState {
   stage: 'wireframe-materialize' | 'solid-scan' | 'exploded-inspect' | 'assembled-idle';
 }
 
-export type BlueprintInspectionMode = 'auto' | 'wireframe' | 'exploded';
+export type BlueprintInspectionMode = 'assembled' | 'exploded' | 'wireframe' | 'auto';
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
@@ -35,18 +35,15 @@ const smoothstep = (edge0: number, edge1: number, x: number): number => {
 };
 
 /**
- * Cycle duration after initial materialization (in seconds).
- * Sequence:
- * - 0.0s .. 2.2s : Thin cyan wireframe traces materialize, solid PBR smoothly fades in (0.8s..2.2s), blueprint lines draw.
- * - 2.2s .. 11.2s repeating 9.0s engineering cycle:
- *   - 0.0..2.6s: Vertical cyan scan beam sweeps down/up across the battery
- *   - 2.2..6.2s: Internal layers (top lid, terminals, expanded-metal grids & separators) separate into exploded view and smoothly return
- *   - Gentle continuous float & subtle turntable breath throughout
+ * Pure choreography computation for the interactive 3D battery display.
+ * Default 'assembled' mode cleanly materializes into a grounded interactive model
+ * without unsolicited auto-explode demo loops; 'exploded' separates internal layers
+ * on user action or part inspection.
  */
 export function computeBlueprintState(
   elapsedSeconds: number,
   prefersReducedMotion: boolean,
-  mode: BlueprintInspectionMode = 'auto',
+  mode: BlueprintInspectionMode = 'assembled',
 ): BlueprintChoreographyState {
   if (prefersReducedMotion) {
     return {
@@ -64,7 +61,6 @@ export function computeBlueprintState(
 
   const t = Math.max(0, elapsedSeconds);
 
-  // Initial 0 -> 2.2s materialization from thin cyan wireframe to full 3D PBR body
   const introWireframe = smoothstep(0.0, 0.75, t);
   const introSolid = smoothstep(0.65, 2.2, t);
   const introBlueprint = smoothstep(0.45, 2.35, t);
@@ -74,33 +70,49 @@ export function computeBlueprintState(
       wireframeOpacity: 0.92,
       solidReveal: 0.16,
       scanBeamNormalizedY: Math.sin(t * 1.4),
-      scanBeamOpacity: 0.65,
+      scanBeamOpacity: 0.5,
       blueprintDrawProgress: 1,
-      explodeFactor: 0.28 + 0.12 * Math.sin(t * 0.9),
-      floatY: Math.sin(t * 1.1) * 0.055,
-      baseYawOffset: Math.sin(t * 0.42) * 0.16,
+      explodeFactor: 0.28 + 0.08 * Math.sin(t * 0.9),
+      floatY: Math.sin(t * 1.0) * 0.045,
+      baseYawOffset: Math.sin(t * 0.35) * 0.12,
       stage: 'wireframe-materialize',
     };
   }
 
   if (mode === 'exploded') {
     return {
-      wireframeOpacity: 0.34,
+      wireframeOpacity: 0.32,
       solidReveal: 1,
-      scanBeamNormalizedY: Math.sin(t * 1.1),
-      scanBeamOpacity: 0.45,
+      scanBeamNormalizedY: Math.sin(t * 1.0),
+      scanBeamOpacity: 0.3,
       blueprintDrawProgress: 1,
-      explodeFactor: 0.92,
-      floatY: Math.sin(t * 1.05) * 0.05,
-      baseYawOffset: Math.sin(t * 0.38) * 0.14,
+      explodeFactor: 0.9,
+      floatY: Math.sin(t * 1.0) * 0.045,
+      baseYawOffset: Math.sin(t * 0.32) * 0.12,
       stage: 'exploded-inspect',
     };
   }
 
-  // Continuous 9.0s engineering cycle after initial materialization
+  if (mode === 'assembled') {
+    const wireframeOpacity =
+      t < 2.2 ? introWireframe * (1 - 0.72 * introSolid) : 0.24;
+    return {
+      wireframeOpacity: clamp01(wireframeOpacity),
+      solidReveal: clamp01(introSolid),
+      scanBeamNormalizedY: t < 2.2 ? 1 - 2 * clamp01((t - 1.1) / 1.1) : 1.05,
+      scanBeamOpacity:
+        t >= 1.1 && t < 2.2 ? Math.sin(clamp01((t - 1.1) / 1.1) * Math.PI) * 0.75 : 0,
+      blueprintDrawProgress: clamp01(introBlueprint),
+      explodeFactor: 0,
+      floatY: Math.sin(t * 1.0) * 0.045,
+      baseYawOffset: Math.sin(t * 0.32) * 0.12,
+      stage: t < 2.0 && introSolid < 0.85 ? 'wireframe-materialize' : 'assembled-idle',
+    };
+  }
+
+  // Legacy 'auto' timeline retained for pure state compatibility
   const cycleSec = t < 2.2 ? 0 : (t - 2.2) % 9.0;
 
-  // Scan beam runs smoothly across 0.2s..2.8s of each cycle (and once during intro 1.2s..2.2s)
   let scanBeamNormalizedY = 1.05;
   let scanBeamOpacity = 0;
   if (t >= 1.1 && t < 2.2) {
@@ -113,7 +125,6 @@ export function computeBlueprintState(
     scanBeamOpacity = Math.sin(p * Math.PI) * 0.88;
   }
 
-  // Exploded view separates smoothly between 2.4s..4.3s, holds, and returns between 4.8s..6.8s
   let explodeFactor = 0;
   if (t >= 2.2) {
     if (cycleSec >= 2.3 && cycleSec < 4.3) {

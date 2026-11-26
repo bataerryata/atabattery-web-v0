@@ -62,7 +62,7 @@ export const DownloadsPage: React.FC<DownloadsPageProps> = ({
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <a
             href={OFFICIAL_CATALOG_PDF_URL}
-            download="Ghalb-Sanat-Jahan-ATA-ZIMA-Catalog.pdf"
+            download="Ghalb-Sanat-Jahan-ATA-Catalog.pdf"
             data-testid="download-official-catalog-pdf"
             className="min-h-[44px] px-5 py-2.5 rounded-md bg-[#00D2F8] hover:bg-[#4DE2FA] text-[#001325] text-xs font-bold inline-flex items-center gap-2 transition-colors"
           >

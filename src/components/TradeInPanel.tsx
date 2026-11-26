@@ -47,6 +47,7 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
   const [customAhInput, setCustomAhInput] = useState<string>(() =>
     typeof tradeIn.oldCapacityAh === 'number' ? String(tradeIn.oldCapacityAh) : '',
   );
+  const [ahInputError, setAhInputError] = useState<string>('');
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
@@ -58,7 +59,10 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
   }, [photoPreviewUrl]);
 
   useEffect(() => {
-    setCustomAhInput(typeof tradeIn.oldCapacityAh === 'number' ? String(tradeIn.oldCapacityAh) : '');
+    if (typeof tradeIn.oldCapacityAh === 'number') {
+      setCustomAhInput(String(tradeIn.oldCapacityAh));
+      setAhInputError('');
+    }
   }, [tradeIn.oldCapacityAh]);
 
   const effectiveServiceMode: UsedBatteryServiceMode =
@@ -75,10 +79,13 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
     targetBrandProducts[0] ??
     CATALOG_PRODUCTS[0];
 
+  const isTradeInIncluded =
+    mode === 'cart' ? tradeIn.enabled : effectiveServiceMode === 'trade-in-with-new';
+
   const invoiceSummary = buildTradeInInvoiceSummary(
     mode === 'cart'
       ? { ...tradeIn, serviceMode: 'trade-in-with-new' }
-      : { ...tradeIn, enabled: true, serviceMode: effectiveServiceMode },
+      : { ...tradeIn, enabled: isTradeInIncluded, serviceMode: effectiveServiceMode },
   );
 
   const handleServiceModeChange = (nextMode: UsedBatteryServiceMode) => {
@@ -108,13 +115,18 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
     setCustomAhInput(raw);
     const normalized = normalizeSearchText(raw).replace(/[^\d.]/g, '');
     if (!normalized) {
+      setAhInputError('');
       onChangeTradeIn({ ...tradeIn, oldCapacityAh: 'unknown' });
       return;
     }
     const num = Number(normalized);
-    if (Number.isFinite(num) && num > 0 && num <= 1000) {
-      onChangeTradeIn({ ...tradeIn, oldCapacityAh: Math.round(num) });
+    if (!Number.isFinite(num) || num <= 0 || num > 2000) {
+      setAhInputError('لطفاً ظرفیت بین ۱ تا ۲۰۰۰ آمپرساعت وارد کنید یا گزینه نامشخص را انتخاب نمایید.');
+      onChangeTradeIn({ ...tradeIn, oldCapacityAh: 'unknown' });
+      return;
     }
+    setAhInputError('');
+    onChangeTradeIn({ ...tradeIn, oldCapacityAh: Math.round(num) });
   };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -184,12 +196,12 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                 : 'bg-[#07111D] border-[#202D3A] hover:border-[#D4AF37] text-[#F2F6F8]'
             }`}
           >
-            {tradeIn.enabled ? 'تعویض باتری فرسوده فعال است ✓' : 'فعال‌سازی تعویض باتری فرسوده'}
+            {tradeIn.enabled ? 'تحویل باتری فرسوده فعال است ✓' : 'تحویل باتری فرسوده همراه خرید'}
           </button>
         )}
       </div>
 
-      {/* Company-Wide Policy Statement (Independent of New Product Catalog) */}
+      {/* Company-Wide Policy Statement */}
       <div
         data-testid="used-battery-policy-banner"
         className="p-3.5 rounded-lg bg-[#07111D] border border-[#D4AF37]/35 flex items-start gap-2.5 text-xs text-[#C4C6CD]"
@@ -199,8 +211,8 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
           <strong className="text-[#F2F6F8]">
             {USED_BATTERY_PURCHASE_POLICY.policyStatementFa}
           </strong>{' '}
-          لازم نیست برند باتری فرسوده با برند باتری جدید یکی باشد و پذیرش بدون اطلاع از برند یا مدل
-          دقیق نیز امکان‌پذیر است.
+          لازم نیست برند باتری فرسوده با برند باتری جدید یکی باشد و در صورت نامشخص بودن برند نیز
+          ثبت درخواست امکان‌پذیر است.
         </p>
       </div>
 
@@ -221,50 +233,56 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Inputs (Cols 1-8) */}
               <div className="lg:col-span-8 space-y-5">
-                {/* Standalone Intent Switcher: Sell Any Used Battery vs Trade-In Toward Any New Battery */}
+                {/* Allowed Modes Switcher: New Battery Only OR New Battery + Used Battery Trade-In */}
                 {mode === 'standalone' && !lockedProduct && (
                   <div className="space-y-2">
                     <span className="block text-xs font-semibold text-[#C4C6CD]">
-                      نوع درخواست باتری فرسوده:
+                      نحوه خرید باتری:
                     </span>
                     <div
                       role="group"
-                      aria-label="نوع درخواست باتری فرسوده"
+                      aria-label="نحوه خرید باتری"
                       className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                     >
                       <button
                         type="button"
-                        data-testid="tradein-intent-tradein"
-                        onClick={() => handleServiceModeChange('trade-in-with-new')}
+                        data-testid="tradein-intent-new-only"
+                        aria-pressed={effectiveServiceMode === 'new-only'}
+                        onClick={() => handleServiceModeChange('new-only')}
                         className={`min-h-[42px] px-3.5 py-2 rounded-md border text-xs font-bold text-right transition-colors ${
-                          effectiveServiceMode === 'trade-in-with-new'
+                          effectiveServiceMode === 'new-only'
                             ? 'bg-[#00D2F8]/15 border-[#00D2F8] text-[#00D2F8]'
                             : 'bg-[#07111D] border-[#202D3A] text-[#C4C6CD] hover:text-[#F2F6F8]'
                         }`}
                       >
-                        تعویض با باتری جدید (کسر از فاکتور)
+                        خرید باتری جدید
                       </button>
                       <button
                         type="button"
-                        data-testid="tradein-intent-sell-only"
-                        onClick={() => handleServiceModeChange('sell-used-only')}
+                        data-testid="tradein-intent-tradein"
+                        aria-pressed={effectiveServiceMode === 'trade-in-with-new'}
+                        onClick={() => handleServiceModeChange('trade-in-with-new')}
                         className={`min-h-[42px] px-3.5 py-2 rounded-md border text-xs font-bold text-right transition-colors ${
-                          effectiveServiceMode === 'sell-used-only'
+                          effectiveServiceMode === 'trade-in-with-new'
                             ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#D4AF37]'
                             : 'bg-[#07111D] border-[#202D3A] text-[#C4C6CD] hover:text-[#F2F6F8]'
                         }`}
                       >
-                        فروش مستقل باتری فرسوده (بدون خرید باتری جدید)
+                        خرید باتری جدید همراه با تحویل باتری فرسوده
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* STEP A: Used Battery Details (All Brands Accepted, Independent of New Catalog) */}
-                <div className="p-4 sm:p-5 rounded-xl bg-[#07111D]/85 border border-[#202D3A] space-y-4">
+                {/* STEP A: Used Battery Details (shown ONLY when trade-in-with-new is active) */}
+                {effectiveServiceMode === 'trade-in-with-new' && (
+                <div
+                  data-testid={`tradein-used-fields-${mode}`}
+                  className="p-4 sm:p-5 rounded-xl bg-[#07111D]/85 border border-[#202D3A] space-y-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202D3A] pb-2.5">
                     <h3 className="text-xs sm:text-sm font-bold text-[#D4AF37]">
-                      مشخصات باتری فرسوده (پذیرش تمام برندها)
+                      مشخصات باتری فرسوده تحویلی (پذیرش تمام برندها)
                     </h3>
                     <span className="text-[11px] text-[#8294A6]">
                       در صورت نامشخص بودن برند یا آمپر، ثبت درخواست باز هم مجاز است
@@ -362,7 +380,7 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                           data-testid={`tradein-old-ah-input-${mode}`}
                           type="number"
                           min={1}
-                          max={1000}
+                          max={2000}
                           dir="ltr"
                           value={customAhInput}
                           onChange={(e) => handleCustomAhChange(e.target.value)}
@@ -373,6 +391,7 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                           type="button"
                           onClick={() => {
                             setCustomAhInput('');
+                            setAhInputError('');
                             onChangeTradeIn({ ...tradeIn, oldCapacityAh: 'unknown' });
                           }}
                           className={`flex-1 h-10 px-2.5 rounded-md border text-[11px] font-semibold transition-colors ${
@@ -384,6 +403,11 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                           {USED_BATTERY_PURCHASE_POLICY.unknownCapacityLabel}
                         </button>
                       </div>
+                      {ahInputError && (
+                        <p role="alert" className="text-[11px] text-[#ffb4ab] mt-1.5">
+                          {ahInputError}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -417,15 +441,14 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
 
-                {/* STEP B: Optional New Battery Selection (Independent of Used Battery Brand!) */}
-                {mode === 'standalone' &&
-                  !lockedProduct &&
-                  effectiveServiceMode === 'trade-in-with-new' && (
+                {/* STEP B: New Battery Selection (Always required in both modes) */}
+                {mode === 'standalone' && !lockedProduct && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <span className="block text-xs text-[#C4C6CD] mb-1.5">
-                          برند باتری جدید درخواستی (اختیاری و مستقل از برند داغی)
+                          برند باتری جدید درخواستی
                         </span>
                         <div className="flex flex-wrap gap-2">
                           {BRAND_REGISTRY.map((b) => (
@@ -490,84 +513,88 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                   </div>
                 )}
 
-                <div>
-                  <label
-                    htmlFor={`tradein-notes-${mode}`}
-                    className="block text-xs text-[#C4C6CD] mb-1.5"
-                  >
-                    وضعیت ظاهری یا توضیحات باتری فرسوده (اختیاری)
-                  </label>
-                  <input
-                    id={`tradein-notes-${mode}`}
-                    type="text"
-                    value={tradeIn.oldConditionNotes}
-                    onChange={(e) =>
-                      onChangeTradeIn({ ...tradeIn, oldConditionNotes: e.target.value })
-                    }
-                    placeholder="مثال: بدنه سالم است / ولتاژ افت کرده / اطلاعات تکمیلی..."
-                    className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
-                  />
-                </div>
-
-                {/* Client-Side Optional Old Battery Photo Upload Preview */}
-                <div className="p-3.5 rounded-lg bg-[#07111D] border border-[#202D3A] space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#C4C6CD] inline-flex items-center gap-1.5">
-                      <ImagePlus className="h-4 w-4 text-[#00D2F8]" aria-hidden="true" />
-                      <span>تصویر باتری فرسوده (پیش‌نمایش محلی مرورگر — اختیاری)</span>
-                    </span>
-                    <label
-                      htmlFor={`tradein-photo-${mode}`}
-                      className="cursor-pointer min-h-[32px] px-3 py-1 rounded bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-[#00D2F8] font-semibold inline-flex items-center"
-                    >
-                      انتخاب تصویر
-                    </label>
-                    <input
-                      id={`tradein-photo-${mode}`}
-                      data-testid={`tradein-photo-input-${mode}`}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoChange}
-                      className="sr-only"
-                    />
-                  </div>
-
-                  {photoError && (
-                    <p role="alert" className="text-[11px] text-[#ffb4ab]">
-                      {photoError}
-                    </p>
-                  )}
-
-                  {(photoPreviewUrl || tradeIn.photoName) && (
-                    <div className="flex items-center justify-between gap-3 p-2 rounded bg-[#001325] border border-[#202D3A] text-xs">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {photoPreviewUrl && (
-                          <img
-                            src={photoPreviewUrl}
-                            alt="پیش‌نمایش تصویر باتری فرسوده"
-                            className="h-10 w-10 rounded object-cover border border-[#202D3A] shrink-0"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-[#F2F6F8] truncate font-spec" dir="ltr">
-                            {tradeIn.photoName}
-                          </div>
-                          <div className="text-[10px] text-[#8294A6]">
-                            ارسال نهایی فایل به سرور پس از راه‌اندازی بک‌اند فعال می‌شود
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleRemovePhoto}
-                        aria-label="حذف تصویر پیوست‌شده"
-                        className="p-1.5 text-[#8294A6] hover:text-[#ffb4ab]"
+                {effectiveServiceMode === 'trade-in-with-new' && (
+                  <>
+                    <div>
+                      <label
+                        htmlFor={`tradein-notes-${mode}`}
+                        className="block text-xs text-[#C4C6CD] mb-1.5"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                        وضعیت ظاهری یا توضیحات باتری فرسوده (اختیاری)
+                      </label>
+                      <input
+                        id={`tradein-notes-${mode}`}
+                        type="text"
+                        value={tradeIn.oldConditionNotes}
+                        onChange={(e) =>
+                          onChangeTradeIn({ ...tradeIn, oldConditionNotes: e.target.value })
+                        }
+                        placeholder="مثال: بدنه سالم است / ولتاژ افت کرده / اطلاعات تکمیلی..."
+                        className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
+                      />
                     </div>
-                  )}
-                </div>
+
+                    {/* Client-Side Optional Old Battery Photo Upload Preview */}
+                    <div className="p-3.5 rounded-lg bg-[#07111D] border border-[#202D3A] space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#C4C6CD] inline-flex items-center gap-1.5">
+                          <ImagePlus className="h-4 w-4 text-[#00D2F8]" aria-hidden="true" />
+                          <span>تصویر باتری فرسوده (پیش‌نمایش محلی مرورگر — اختیاری)</span>
+                        </span>
+                        <label
+                          htmlFor={`tradein-photo-${mode}`}
+                          className="cursor-pointer min-h-[32px] px-3 py-1 rounded bg-[#0D1B2A] border border-[#202D3A] hover:border-[#00D2F8] text-[#00D2F8] font-semibold inline-flex items-center"
+                        >
+                          انتخاب تصویر
+                        </label>
+                        <input
+                          id={`tradein-photo-${mode}`}
+                          data-testid={`tradein-photo-input-${mode}`}
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoChange}
+                          className="sr-only"
+                        />
+                      </div>
+
+                      {photoError && (
+                        <p role="alert" className="text-[11px] text-[#ffb4ab]">
+                          {photoError}
+                        </p>
+                      )}
+
+                      {(photoPreviewUrl || tradeIn.photoName) && (
+                        <div className="flex items-center justify-between gap-3 p-2 rounded bg-[#001325] border border-[#202D3A] text-xs">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {photoPreviewUrl && (
+                              <img
+                                src={photoPreviewUrl}
+                                alt="پیش‌نمایش تصویر باتری فرسوده"
+                                className="h-10 w-10 rounded object-cover border border-[#202D3A] shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-[#F2F6F8] truncate font-spec" dir="ltr">
+                                {tradeIn.photoName}
+                              </div>
+                              <div className="text-[10px] text-[#8294A6]">
+                                ارسال نهایی فایل به سرور پس از راه‌اندازی بک‌اند فعال می‌شود
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleRemovePhoto}
+                            aria-label="حذف تصویر پیوست‌شده"
+                            className="p-1.5 text-[#8294A6] hover:text-[#ffb4ab]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 {mode === 'standalone' && (
                   <form
@@ -622,9 +649,9 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                         data-testid="tradein-submit-btn"
                         className="min-h-[42px] px-5 py-2 rounded-md bg-[#D4AF37] hover:bg-[#E0BE52] text-[#001325] text-xs font-bold transition-colors"
                       >
-                        {effectiveServiceMode === 'sell-used-only'
-                          ? 'ثبت درخواست فروش و کارشناسی باتری فرسوده'
-                          : 'ثبت درخواست ارزیابی و تعویض باتری'}
+                        {effectiveServiceMode === 'new-only'
+                          ? 'ثبت درخواست خرید باتری جدید'
+                          : 'ثبت درخواست خرید همراه با تحویل باتری فرسوده'}
                       </button>
 
                       {onAddNewBatteryWithTradeIn &&
@@ -646,7 +673,7 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                             className="min-h-[42px] px-5 py-2 rounded-md bg-[#0D1B2A] border border-[#00D2F8]/60 hover:bg-[#00D2F8]/10 text-[#00D2F8] text-xs font-bold inline-flex items-center gap-2 transition-colors"
                           >
                             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                            <span>افزودن باتری جدید + پیوست تعویض به سبد</span>
+                            <span>افزودن باتری جدید + پیوست تحویل فرسوده به سبد</span>
                           </button>
                         )}
                     </div>
@@ -658,22 +685,40 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                       >
                         <div className="flex items-center gap-2 font-bold text-[#00D2F8]">
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          <span>پیش‌نمایش درخواست پذیرش باتری فرسوده ثبت شد</span>
+                          <span>
+                            {effectiveServiceMode === 'new-only'
+                              ? 'پیش‌نمایش درخواست خرید باتری جدید ثبت شد'
+                              : 'پیش‌نمایش درخواست خرید همراه با تحویل باتری فرسوده ثبت شد'}
+                          </span>
                         </div>
                         <p className="leading-relaxed">
-                          برند ثبت‌شده:{' '}
-                          <strong className="text-[#F2F6F8]">
-                            {invoiceSummary.usedBrandSummaryFa}
-                          </strong>{' '}
-                          · ظرفیت:{' '}
-                          <strong className="text-[#F2F6F8]">
-                            {invoiceSummary.usedCapacitySummaryFa}
-                          </strong>{' '}
-                          — وضعیت برآورد:{' '}
-                          <strong className="text-[#D4AF37]">
-                            {invoiceSummary.tradeInCreditStatus}
-                          </strong>
-                          .
+                          {effectiveServiceMode === 'trade-in-with-new' ? (
+                            <>
+                              باتری فرسوده:{' '}
+                              <strong className="text-[#F2F6F8]">
+                                {invoiceSummary.usedBrandSummaryFa}
+                              </strong>{' '}
+                              · ظرفیت:{' '}
+                              <strong className="text-[#F2F6F8]">
+                                {invoiceSummary.usedCapacitySummaryFa}
+                              </strong>{' '}
+                              — وضعیت ارزش‌گذاری:{' '}
+                              <strong className="text-[#D4AF37]">
+                                {invoiceSummary.tradeInCreditStatus}
+                              </strong>
+                              .
+                            </>
+                          ) : (
+                            <>
+                              نوع درخواست:{' '}
+                              <strong className="text-[#F2F6F8]">خرید باتری جدید</strong> — وضعیت
+                              قیمت:{' '}
+                              <strong className="text-[#D4AF37]">
+                                {invoiceSummary.newBatteryPriceStatus}
+                              </strong>
+                              .
+                            </>
+                          )}
                         </p>
                       </div>
                     )}
@@ -684,29 +729,41 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
               {/* Transparent Breakdown Card (Cols 9-12) */}
               <div className="lg:col-span-4 p-5 rounded-xl bg-[#07111D] border border-[#202D3A] space-y-3">
                 <h3 className="text-xs font-bold text-[#00D2F8] border-b border-[#202D3A] pb-2.5">
-                  تفکیک شفاف وضعیت ارزیابی و فاکتور
+                  خلاصه وضعیت درخواست و فاکتور
                 </h3>
                 <dl className="space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <dt className="text-[#8294A6] shrink-0">برند باتری فرسوده:</dt>
+                    <dt className="text-[#8294A6] shrink-0">نحوه خرید:</dt>
                     <dd className="font-bold text-[#F2F6F8] text-left">
-                      {invoiceSummary.usedBrandSummaryFa}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#8294A6]">ظرفیت باتری فرسوده:</dt>
-                    <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
-                      {invoiceSummary.usedCapacitySummaryFa}
+                      {effectiveServiceMode === 'new-only'
+                        ? 'خرید باتری جدید'
+                        : 'خرید جدید + تحویل باتری فرسوده'}
                     </dd>
                   </div>
                   <div className="flex items-start justify-between gap-2 pt-2 border-t border-[#202D3A]">
-                    <dt className="text-[#8294A6] shrink-0">وضعیت باتری جدید:</dt>
+                    <dt className="text-[#8294A6] shrink-0">وضعیت قیمت باتری جدید:</dt>
                     <dd className="font-bold text-[#D4AF37] text-left">
                       {invoiceSummary.newBatteryPriceStatus}
                     </dd>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <dt className="text-[#8294A6]">مبلغ خرید / ارزش داغی:</dt>
+                  {effectiveServiceMode === 'trade-in-with-new' && (
+                    <>
+                      <div className="flex items-start justify-between gap-2 pt-2 border-t border-[#202D3A]">
+                        <dt className="text-[#8294A6] shrink-0">برند باتری فرسوده:</dt>
+                        <dd className="font-bold text-[#F2F6F8] text-left">
+                          {invoiceSummary.usedBrandSummaryFa}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="text-[#8294A6]">ظرفیت باتری فرسوده:</dt>
+                        <dd className="font-spec font-bold text-[#F2F6F8]" dir="ltr">
+                          {invoiceSummary.usedCapacitySummaryFa}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex flex-col gap-1 pt-2 border-t border-[#202D3A]">
+                    <dt className="text-[#8294A6]">ارزش باتری فرسوده:</dt>
                     <dd
                       data-testid={`tradein-quote-status-${mode}`}
                       className="font-bold text-[#00D2F8]"
@@ -714,14 +771,12 @@ export const TradeInPanel: React.FC<TradeInPanelProps> = ({
                       {invoiceSummary.tradeInCreditStatus}
                     </dd>
                   </div>
-                  {effectiveServiceMode === 'trade-in-with-new' && (
-                    <div className="pt-2 border-t border-[#202D3A] flex flex-col gap-1">
-                      <dt className="text-[#8294A6]">مبلغ قابل پرداخت نهایی:</dt>
-                      <dd className="font-bold text-[#F2F6F8]">
-                        {invoiceSummary.finalPayableStatus}
-                      </dd>
-                    </div>
-                  )}
+                  <div className="pt-2 border-t border-[#202D3A] flex flex-col gap-1">
+                    <dt className="text-[#8294A6]">مبلغ قابل پرداخت نهایی:</dt>
+                    <dd className="font-bold text-[#F2F6F8]">
+                      {invoiceSummary.finalPayableStatus}
+                    </dd>
+                  </div>
                 </dl>
               </div>
             </div>

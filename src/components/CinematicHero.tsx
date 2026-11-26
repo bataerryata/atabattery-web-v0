@@ -133,7 +133,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
             {OFFICIAL_CONTACT.businessBrandEn.toUpperCase()}
           </span>
           <span aria-hidden="true">·</span>
-          <span>برندهای تولیدی {getBrandNamesSummaryFa(BRAND_REGISTRY)}</span>
+          <span>برندهای قابل عرضه: {getBrandNamesSummaryFa(BRAND_REGISTRY)}</span>
         </div>
 
         <button
@@ -167,8 +167,8 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
               transition={revealTransition(1.3)}
               className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F2F6F8] leading-[1.3] text-balance"
             >
-              قدرت مهندسی‌شده برای{' '}
-              <span className="text-[#00D2F8]">شروع مطمئن هر مسیر</span>
+              باتری مناسب خودروی شما،{' '}
+              <span className="text-[#00D2F8]">با انتخابی مطمئن‌تر</span>
             </motion.h1>
 
             <motion.p
@@ -177,21 +177,8 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
               transition={revealTransition(2.1)}
               className="text-sm sm:text-base text-[#C4C6CD] leading-relaxed max-w-xl"
             >
-              <strong className="text-[#F2F6F8]">
-                {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
-              </strong>{' '}
-              هویت تجاری و واحد تخصصی باتری{' '}
-              <strong className="text-[#F2F6F8]">{OFFICIAL_CONTACT.parentCompanyFa}</strong> است که
-              سبد محصولات و برندهای مستقل{' '}
-              {BRAND_REGISTRY.map((b, idx) => (
-                <React.Fragment key={b.id}>
-                  {idx > 0 && ' و '}
-                  <strong style={{ color: b.accentHex }}>
-                    {b.nameFa} ({b.nameEn})
-                  </strong>
-                </React.Fragment>
-              ))}{' '}
-              را برای خودروهای سواری و سنگین عرضه می‌کند.
+              آتا باتری در زمینه تأمین و عرضه باتری خودرو فعالیت می‌کند. محصولات برندهای مختلف را
+              بررسی کنید و باتری مناسب خودروی خود را پیدا کنید.
             </motion.p>
 
             {/* Primary & Secondary CTAs */}
@@ -253,7 +240,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onNavigate, onRepl
                   <div>
                     <div className="text-[11px] text-[#8294A6]">ساختار صفحات</div>
                     <div className="text-sm sm:text-base font-bold text-[#D4AF37] mt-0.5">
-                      اکسپند سرب-کلسیم
+                      سرب-کلسیم (در کاتالوگ زیما)
                     </div>
                   </div>
                 </motion.div>

@@ -287,11 +287,13 @@ export const CapacityEnergyScale: React.FC<{
   onSelectCapacity: (cap: number | 'all') => void;
   disabled?: boolean;
   capacities?: readonly number[];
+  resultCount?: number;
 }> = ({
   selectedCapacity,
   onSelectCapacity,
   disabled = false,
   capacities = CATALOG_CAPACITIES,
+  resultCount,
 }) => {
   const maxAh = capacities.length > 0 ? capacities[capacities.length - 1] : 200;
   const minAh = capacities.length > 0 ? capacities[0] : 50;
@@ -305,23 +307,43 @@ export const CapacityEnergyScale: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[#C4C6CD]">مقیاس بصری ظرفیت و توان راه‌اندازی (Ah):</span>
-        <span className="font-spec text-[#00D2F8] font-bold tabular-nums" dir="ltr">
-          {capacities.length === 0
-            ? UNAVAILABLE_LABEL
-            : selectedCapacity === 'all'
-              ? `${minAh} – ${maxAh} Ah`
-              : `${selectedCapacity} Ah`}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-[#C4C6CD]">فیلتر بر اساس ظرفیت باتری (Ah):</span>
+          {typeof resultCount === 'number' && capacities.length > 0 && !disabled && (
+            <span className="text-[11px] text-[#8294A6]">
+              ({resultCount} مدل)
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-spec text-[#00D2F8] font-bold tabular-nums" dir="ltr">
+            {capacities.length === 0
+              ? UNAVAILABLE_LABEL
+              : selectedCapacity === 'all'
+                ? `${minAh} – ${maxAh} Ah`
+                : `${selectedCapacity} Ah`}
+          </span>
+          {selectedCapacity !== 'all' && !disabled && capacities.length > 0 && (
+            <button
+              type="button"
+              data-testid="capacity-reset-chip"
+              onClick={() => onSelectCapacity('all')}
+              className="text-[11px] font-semibold text-[#D4AF37] hover:underline"
+            >
+              نمایش همه
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Animated Cyan-Gold Energy Scale Track (GPU scaleX) */}
       <CapacityProgress percent={activeRatio} disabled={disabled || capacities.length === 0} />
 
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="فیلتر ظرفیت باتری بر حسب آمپرساعت" className="flex flex-wrap gap-2">
         <button
           type="button"
           disabled={disabled || capacities.length === 0}
+          aria-pressed={selectedCapacity === 'all' && !disabled && capacities.length > 0}
           onClick={() => onSelectCapacity('all')}
           className={`min-h-[36px] px-3 py-1 rounded-md border text-xs font-semibold transition-colors ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8] ${
             selectedCapacity === 'all' && !disabled && capacities.length > 0
@@ -338,8 +360,9 @@ export const CapacityEnergyScale: React.FC<{
               key={cap}
               type="button"
               disabled={disabled}
+              aria-pressed={isActive}
               data-testid={`capacity-chip-${cap}`}
-              onClick={() => onSelectCapacity(cap)}
+              onClick={() => onSelectCapacity(isActive ? 'all' : cap)}
               dir="ltr"
               className={`min-h-[36px] px-3 py-1 rounded-md border font-spec text-xs font-bold transition-colors ata-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8] ${
                 isActive
@@ -372,7 +395,7 @@ export const BrandInquiryNoticeCard: React.FC<{
         <Sparkles className="h-5 w-5" style={{ color: brand.accentHex }} aria-hidden="true" />
         <div>
           <span className="text-[11px] font-semibold block" style={{ color: brand.accentHex }}>
-            برند مستقل تولیدی {OFFICIAL_CONTACT.parentCompanyFa}
+            برند قابل عرضه در {OFFICIAL_CONTACT.businessBrandFa}
           </span>
           <h3 className="text-lg font-bold text-[#F2F6F8]">
             برند {brand.nameFa} ({brand.nameEn})

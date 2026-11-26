@@ -17,6 +17,7 @@ import {
   OFFICIAL_CATALOG_PDF_URL,
   UNAVAILABLE_LABEL,
   getBrandById,
+  getWarrantyRuleForProduct,
   type BatteryProduct,
 } from '../data/catalog';
 import { MOTION_DURATIONS, MOTION_EASE } from '../utils/motionTokens';
@@ -24,7 +25,15 @@ import type { TradeInDraft } from '../utils/catalogLogic';
 import { BatteryDiagram } from '../components/BatteryDiagram';
 import { BatteryMediaFrame } from '../components/BrandMarks';
 import { TradeInPanel } from '../components/TradeInPanel';
-import { Accordion, Breadcrumb, Modal, SpecTable, Tabs, type SpecRow } from '../components/ui';
+import {
+  Accordion,
+  Breadcrumb,
+  EmptyState,
+  Modal,
+  SpecTable,
+  Tabs,
+  type SpecRow,
+} from '../components/ui';
 import { ScrollReveal } from '../components/motion';
 import type { AppRoute } from '../components/Navbar';
 
@@ -53,14 +62,34 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [activeTab, setActiveTab] = useState<DetailTab>('specs');
   const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const product = CATALOG_PRODUCTS.find((p) => p.id === productId) ?? CATALOG_PRODUCTS[0];
+  const matchedProduct = CATALOG_PRODUCTS.find((p) => p.id === productId);
+  if (!matchedProduct) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <EmptyState
+          title="محصول درخواستی در کاتالوگ فعلی یافت نشد"
+          description="شناسه محصول مورد نظر در فهرست محصولات منتشرشده وجود ندارد. می‌توانید مدل‌های موجود را در کاتالوگ بررسی کنید."
+          actionLabel="بازگشت به کاتالوگ محصولات"
+          onAction={() => onNavigate('catalog')}
+        />
+      </div>
+    );
+  }
+  const product = matchedProduct;
   const brandDef = getBrandById(product.brand, BRAND_REGISTRY);
   const holdDownInfo = product.holdDown
     ? HOLD_DOWN_SPECS.find((h) => h.code === product.holdDown)
     : undefined;
-  const relatedProducts = CATALOG_PRODUCTS.filter(
-    (p) => p.category === product.category && p.id !== product.id,
-  ).slice(0, 3);
+  const sameBrandRelated = CATALOG_PRODUCTS.filter(
+    (p) => p.brand === product.brand && p.category === product.category && p.id !== product.id,
+  );
+  const crossBrandRelated = CATALOG_PRODUCTS.filter(
+    (p) => p.brand !== product.brand && p.category === product.category && p.id !== product.id,
+  );
+  const relatedProducts = [...sameBrandRelated, ...crossBrandRelated].slice(0, 3);
+
+  const isAutomotiveOrHeavy =
+    product.category === 'automotive' || product.category === 'heavy-duty';
 
   const capLabel =
     typeof product.capacityAh === 'number' ? `${product.capacityAh} Ah` : UNAVAILABLE_LABEL;
@@ -68,10 +97,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const dimsLabel = product.dimensions
     ? `${product.dimensions.length} × ${product.dimensions.width} × ${product.dimensions.height} (TH: ${product.dimensions.totalHeight}) mm`
     : UNAVAILABLE_LABEL;
+  const resolvedWarrantyFa = getWarrantyRuleForProduct(product, brandDef);
 
   const specRows: SpecRow[] = [
     {
-      label: 'شرکت سازنده / هویت تجاری',
+      label: 'مجموعه عرضه‌کننده / هویت تجاری',
       value: `${product.parentCompany} · ${product.businessIdentity}`,
       ltr: false,
     },
@@ -82,8 +112,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       accent: 'cyan',
     },
     { label: 'کد مدل (Model)', value: product.modelCode, ltr: true, accent: 'cyan' },
-    { label: 'تیپ قالب (Type)', value: product.caseType ?? UNAVAILABLE_LABEL, ltr: Boolean(product.caseType) },
-    { label: 'ساختار (Sealed / non-Sealed)', value: product.constructionFa ?? UNAVAILABLE_LABEL, ltr: false },
+    ...(product.caseType || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'تیپ قالب (Type)',
+            value: product.caseType ?? UNAVAILABLE_LABEL,
+            ltr: Boolean(product.caseType),
+          },
+        ]
+      : []),
+    ...(product.constructionFa || product.construction || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'ساختار (Sealed / non-Sealed)',
+            value: product.constructionFa ?? product.construction ?? UNAVAILABLE_LABEL,
+            ltr: false,
+          },
+        ]
+      : []),
     {
       label: 'ولتاژ اسمی',
       value: typeof product.voltage === 'number' ? `${product.voltage} V` : UNAVAILABLE_LABEL,
@@ -94,36 +140,56 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       value: capLabel,
       ltr: typeof product.capacityAh === 'number',
     },
-    {
-      label: 'آمپر استارت سرد CCA (ISIRI/EN, -18°C)',
-      value: ccaLabel,
-      ltr: typeof product.cca === 'number',
-    },
+    ...(typeof product.cca === 'number' || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'آمپر استارت سرد CCA (ISIRI/EN, -18°C)',
+            value: ccaLabel,
+            ltr: typeof product.cca === 'number',
+          },
+        ]
+      : []),
     {
       label: 'وزن خالص',
       value: typeof product.weightKg === 'number' ? `${product.weightKg.toFixed(2)} kg` : UNAVAILABLE_LABEL,
       ltr: typeof product.weightKg === 'number',
     },
-    {
-      label: 'نوع قطب (Terminal Type)',
-      value: product.terminalType ?? UNAVAILABLE_LABEL,
-      ltr: Boolean(product.terminalType),
-    },
-    {
-      label: 'چیدمان قطب (Terminal Layout)',
-      value: product.terminalLayout ?? UNAVAILABLE_LABEL,
-      ltr: Boolean(product.terminalLayout),
-    },
-    {
-      label: 'پایه نگه‌دارنده (Hold Down)',
-      value: product.holdDown ?? UNAVAILABLE_LABEL,
-      ltr: Boolean(product.holdDown),
-    },
-    {
-      label: 'ابعاد کلی جدول (L × W × H / T.H)',
-      value: dimsLabel,
-      ltr: Boolean(product.dimensions),
-    },
+    ...(product.terminalType || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'نوع قطب (Terminal Type)',
+            value: product.terminalType ?? UNAVAILABLE_LABEL,
+            ltr: Boolean(product.terminalType),
+          },
+        ]
+      : []),
+    ...(product.terminalLayout || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'چیدمان قطب (Terminal Layout)',
+            value: product.terminalLayout ?? UNAVAILABLE_LABEL,
+            ltr: Boolean(product.terminalLayout),
+          },
+        ]
+      : []),
+    ...(product.holdDown || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'پایه نگه‌دارنده (Hold Down)',
+            value: product.holdDown ?? UNAVAILABLE_LABEL,
+            ltr: Boolean(product.holdDown),
+          },
+        ]
+      : []),
+    ...(product.dimensions || isAutomotiveOrHeavy
+      ? [
+          {
+            label: 'ابعاد کلی جدول (L × W × H / T.H)',
+            value: dimsLabel,
+            ltr: Boolean(product.dimensions),
+          },
+        ]
+      : []),
     ...(product.customSpecs?.map((cs) => ({
       label: cs.labelFa,
       value: cs.value,
@@ -384,7 +450,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       <span>اطلاعات گارانتی و استاندارد</span>
                     </div>
                     <p className="text-xs text-[#C4C6CD] leading-relaxed">
-                      {product.warrantyNoteFa ?? brandDef?.defaultWarrantyFa ?? UNAVAILABLE_LABEL}
+                      {resolvedWarrantyFa}
                     </p>
                     {product.standardRef && (
                       <p className="text-[11px] text-[#8294A6]">{product.standardRef}</p>

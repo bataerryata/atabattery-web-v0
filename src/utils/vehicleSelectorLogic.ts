@@ -78,16 +78,57 @@ export function evaluateSelectorFlow(
         ? 'انتخاب دستی مشخصات باتری موتورسیکلت'
         : `موتورسیکلت «${input.makeName} — ${input.modelName} (${input.yearLabel})»`;
 
+    const publishedBrandIds = new Set(
+      brands.filter((b) => b.publicationStatus === 'published').map((b) => b.id),
+    );
+    const motoPool = products.filter(
+      (p) =>
+        p.category === 'motorcycle' &&
+        publishedBrandIds.has(p.brand) &&
+        (input.brandFilter === 'all' || p.brand === input.brandFilter),
+    );
+
+    if (motoPool.length === 0) {
+      return {
+        vehicleType: 'motorcycle',
+        inputMode: input.inputMode,
+        hasVerifiedCatalogSupport: false,
+        verifiedVehicleFitment: false,
+        statusLabelFa: 'مشخصات باتری موتورسیکلت در کاتالوگ آنلاین ثبت نشده است — نیازمند استعلام',
+        explanationFa:
+          'جدول مدل‌ها، ظرفیت آمپرساعت، ابعاد قالب و سازگاری دقیق باتری‌های موتورسیکلت در کاتالوگ آنلاین فعلی بارگذاری نشده است. برای بررسی موجودی و دریافت مدل متناسب، درخواست استعلام را ثبت کنید.',
+        candidateProducts: [],
+        inquirySummaryFa: `درخواست استعلام باتری موتورسیکلت | ${modeNote} | برند درخواستی: ${input.brandFilter === 'all' ? brandCodeSummary : input.brandFilter}`,
+      };
+    }
+
+    let matchedMoto = [...motoPool];
+    if (input.inputMode === 'manual') {
+      if (input.manualCapacityAh !== null) {
+        matchedMoto = matchedMoto.filter((p) => p.capacityAh === input.manualCapacityAh);
+      }
+      if (input.manualDimensionsKey) {
+        matchedMoto = matchedMoto.filter(
+          (p) => getProductDimensionKey(p) === input.manualDimensionsKey,
+        );
+      }
+      if (input.manualConstruction !== 'all') {
+        matchedMoto = matchedMoto.filter((p) => p.construction === input.manualConstruction);
+      }
+    }
+
     return {
       vehicleType: 'motorcycle',
       inputMode: input.inputMode,
-      hasVerifiedCatalogSupport: false,
+      hasVerifiedCatalogSupport: matchedMoto.length > 0,
       verifiedVehicleFitment: false,
-      statusLabelFa: 'سبد موتورسیکلت در خط تولید فعال است — مشخصات فنی نیازمند استعلام',
+      statusLabelFa: 'مدل‌های منتشرشده موتورسیکلت — نیازمند تایید نهایی کارشناس',
       explanationFa:
-        'تولید باتری‌های راه‌انداز موتورسیکلت بخشی از سبد صنعتی شرکت قلب صنعت جهان (آتا باتری) است؛ با این حال جدول مدل‌ها، آمپراژ، ابعاد قالب و سازگاری دقیق موتورسیکلت هنوز در دیتاشیت دیجیتال فعلی بارگذاری نشده است. برای جلوگیری از هرگونه اطلاعات غیرمستند، مدل فرضی نمایش داده نمی‌شود و کارشناسان فنی مدل دقیق سازگار را به شما اعلام می‌کنند.',
-      candidateProducts: [],
-      inquirySummaryFa: `درخواست استعلام باتری موتورسیکلت | ${modeNote} | برند درخواستی: ${input.brandFilter === 'all' ? brandCodeSummary : input.brandFilter}`,
+        matchedMoto.length > 0
+          ? 'مدل‌های ثبت‌شده موتورسیکلت از برندهای منتشرشده نمایش داده شده‌اند؛ تطبیق قطعی ابعاد، قطب و آمپراژ با موتورسیکلت شما پیش از خرید توسط کارشناس تایید می‌شود.'
+          : 'در ترکیب فعلی فیلترهای موتورسیکلت مدلی یافت نشد؛ فیلترها را تغییر دهید یا درخواست استعلام ثبت کنید.',
+      candidateProducts: matchedMoto,
+      inquirySummaryFa: `استعلام باتری موتورسیکلت | ${modeNote} | برند درخواستی: ${input.brandFilter === 'all' ? brandCodeSummary : input.brandFilter}`,
     };
   }
 

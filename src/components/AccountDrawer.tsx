@@ -140,13 +140,11 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
           <p className="text-[#C4C6CD] leading-relaxed">
             {tradeIn.enabled
               ? `باتری فرسوده: ${tradeInSummary.usedBrandSummaryFa} (${tradeInSummary.usedCapacitySummaryFa})${
-                  tradeIn.serviceMode === 'trade-in-with-new' && tradeInTarget
+                  tradeInTarget
                     ? ` · جایگزین: ${tradeIn.targetBrand} (${tradeInTarget.modelCode})`
-                    : tradeIn.serviceMode === 'sell-used-only'
-                      ? ' · فروش مستقل داغی'
-                      : ''
+                    : ''
                 } · ${tradeInSummary.tradeInCreditStatus}`
-              : 'می‌توانید باتری فرسوده خود را با هر برندی برای فروش مستقل یا تعویض با باتری جدید ثبت کنید.'}
+              : 'می‌توانید باتری فرسوده خود را با هر برندی همزمان با خرید باتری جدید تحویل دهید.'}
           </p>
         </div>
 

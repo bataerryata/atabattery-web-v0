@@ -3,18 +3,28 @@ import assert from 'node:assert/strict';
 import {
   BRAND_REGISTRY,
   CATALOG_PRODUCTS,
+  COMMERCIAL_AVAILABILITY_POLICY,
   DOWNLOAD_RESOURCES,
   KNOWLEDGE_ARTICLES,
+  PARENT_COMPANY,
   TRADE_IN_POLICY,
   UNAVAILABLE_LABEL,
   USED_BATTERY_PURCHASE_POLICY,
+  VEHICLE_COMPATIBILITY_POLICY,
+  WARRANTY_RULES,
   ZIMA_CATALOG,
   getBrandById,
   getBrandProducts,
+  getBrandSkuCount,
+  getConstructionLabelFa,
   getDynamicCapacities,
+  getDynamicCaseTypes,
   getDynamicCategories,
+  getDynamicConstructions,
   getDynamicDimensionProfiles,
+  getDynamicVoltages,
   getPublishedBrands,
+  getWarrantyRuleForProduct,
   type BatteryProduct,
   type BrandDefinition,
 } from '../data/catalog';
@@ -198,37 +208,42 @@ test('cart state transitions increment, decrement, remove, and sum units safely'
   assert.equal(cart.length, 0);
 });
 
-test('all-brand used battery purchasing & trade-in never fabricates monetary quotes when officialRatePerAhToman is null', () => {
-  const withoutTradeIn = buildTradeInInvoiceSummary(DEFAULT_TRADE_IN_DRAFT);
-  assert.equal(withoutTradeIn.tradeInAttached, false);
-  assert.equal(withoutTradeIn.newBatteryPriceStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
-  assert.equal(withoutTradeIn.finalPayableStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
+test('2-mode purchase & used-battery delivery accepts all brands and never fabricates monetary quotes when officialRatePerAhToman is null', () => {
+  const newOnlyMode = buildTradeInInvoiceSummary({
+    ...DEFAULT_TRADE_IN_DRAFT,
+    enabled: false,
+    serviceMode: 'new-only',
+  });
+  assert.equal(newOnlyMode.tradeInAttached, false);
+  assert.equal(newOnlyMode.serviceMode, 'new-only');
+  assert.equal(newOnlyMode.newBatteryPriceStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
+  assert.equal(newOnlyMode.finalPayableStatus, TRADE_IN_POLICY.newBatteryPriceLabel);
 
-  // Any third-party brand ("other") + standalone sell-used-only + custom numeric Ah (90 Ah)
-  const standaloneOtherBrand = buildTradeInInvoiceSummary({
+  // Any third-party brand ("other") + trade-in with new battery + custom numeric Ah (90 Ah)
+  const tradeInOtherBrand = buildTradeInInvoiceSummary({
     ...DEFAULT_TRADE_IN_DRAFT,
     enabled: true,
-    serviceMode: 'sell-used-only',
+    serviceMode: 'trade-in-with-new',
     usedBrandSelection: 'other',
     usedCustomBrandName: 'برند متفرقه خودرو',
     oldCategory: 'motorcycle',
     oldCapacityAh: 90,
   });
-  assert.equal(standaloneOtherBrand.tradeInAttached, true);
-  assert.equal(standaloneOtherBrand.serviceMode, 'sell-used-only');
-  assert.equal(standaloneOtherBrand.usedBrandSummaryFa, 'برند متفرقه خودرو');
-  assert.equal(standaloneOtherBrand.usedCapacitySummaryFa, '90 Ah');
-  assert.equal(standaloneOtherBrand.quoteResult.hasCalculatedAmount, false);
-  assert.equal(standaloneOtherBrand.quoteResult.estimatedAmountToman, null);
+  assert.equal(tradeInOtherBrand.tradeInAttached, true);
+  assert.equal(tradeInOtherBrand.serviceMode, 'trade-in-with-new');
+  assert.equal(tradeInOtherBrand.usedBrandSummaryFa, 'برند متفرقه خودرو');
+  assert.equal(tradeInOtherBrand.usedCapacitySummaryFa, '90 Ah');
+  assert.equal(tradeInOtherBrand.quoteResult.hasCalculatedAmount, false);
+  assert.equal(tradeInOtherBrand.quoteResult.estimatedAmountToman, null);
   assert.equal(
-    standaloneOtherBrand.tradeInCreditStatus,
+    tradeInOtherBrand.tradeInCreditStatus,
     USED_BATTERY_PURCHASE_POLICY.unconfiguredQuoteLabel,
   );
   assert.equal(
-    standaloneOtherBrand.finalPayableStatus,
-    USED_BATTERY_PURCHASE_POLICY.unconfiguredQuoteLabel,
+    tradeInOtherBrand.finalPayableStatus,
+    USED_BATTERY_PURCHASE_POLICY.payableAmountLabel,
   );
-  assert.equal(standaloneOtherBrand.expertPolicyNote, USED_BATTERY_PURCHASE_POLICY.policyStatementFa);
+  assert.equal(tradeInOtherBrand.expertPolicyNote, USED_BATTERY_PURCHASE_POLICY.policyStatementFa);
 
   // Unknown brand + trade-in with new battery
   const unknownTradeIn = buildTradeInInvoiceSummary({
@@ -259,7 +274,7 @@ test('evaluateUsedBatteryPurchaseQuote computes exact quote ONLY when officialRa
   const defaultQuote = evaluateUsedBatteryPurchaseQuote(66, USED_BATTERY_PURCHASE_POLICY);
   assert.equal(defaultQuote.hasCalculatedAmount, false);
   assert.equal(defaultQuote.estimatedAmountToman, null);
-  assert.equal(defaultQuote.quoteStatusFa, 'مبلغ پس از بررسی و استعلام تعیین میشود');
+  assert.equal(defaultQuote.quoteStatusFa, 'مبلغ پس از بررسی و تأیید کارشناسی تعیین می‌شود');
 
   const configuredPolicy = {
     ...USED_BATTERY_PURCHASE_POLICY,
@@ -357,9 +372,32 @@ test('multi-brand registry supports adding new heterogeneous published and comin
   assert.deepEqual(dims, []);
   assert.equal(getProductDimensionKey(syntheticProduct), null);
 
+  assert.equal(getBrandSkuCount('VOLTA', combinedProducts), 1);
+  assert.equal(getBrandSkuCount('NOVA', combinedProducts), 0);
+  assert.deepEqual(getDynamicVoltages(combinedProducts, 'VOLTA'), [12]);
+  assert.deepEqual(getDynamicConstructions(combinedProducts, 'VOLTA'), ['VRLA AGM']);
+  assert.deepEqual(getDynamicCaseTypes(combinedProducts, 'VOLTA'), []);
+  assert.equal(getConstructionLabelFa('VRLA AGM'), 'VRLA AGM');
+  assert.equal(getConstructionLabelFa('Sealed'), 'سیلد (Sealed)');
+
   const cats = getDynamicCategories(combinedProducts, 'VOLTA');
   assert.equal(cats.length, 1);
   assert.equal(cats[0].id, 'ups');
+
+  const voltaAllCompat = evaluateVehicleCompatibility(
+    combinedProducts,
+    'صنعتی',
+    'UPS',
+    '۱۴۰۴',
+    null,
+    'VOLTA',
+    'all',
+    null,
+    syntheticBrands,
+  );
+  assert.equal(voltaAllCompat.verifiedInDatabase, false);
+  assert.equal(voltaAllCompat.candidateProducts.length, 1);
+  assert.equal(voltaAllCompat.candidateProducts[0].id, 'volta-ups-18-vrla');
 
   const customSearch = filterAndSortProducts(combinedProducts, {
     ...DEFAULT_CATALOG_FILTERS,
@@ -390,6 +428,25 @@ test('multi-brand registry supports adding new heterogeneous published and comin
   );
   assert.equal(comingSoonCompat.candidateProducts.length, 0);
   assert.ok(comingSoonCompat.statusLabelFa.includes('NOVA'));
+});
+
+test('central architecture policies and warranty rules map parent company, pricing/stock, fitment, and warranty honestly', () => {
+  assert.equal(PARENT_COMPANY.parentCompanyFa, 'شرکت قلب صنعت جهان');
+  assert.equal(PARENT_COMPANY.businessBrandEn, 'ATA Battery');
+  assert.equal(COMMERCIAL_AVAILABILITY_POLICY.defaultPriceStatus, UNAVAILABLE_LABEL);
+  assert.equal(COMMERCIAL_AVAILABILITY_POLICY.defaultInventoryStatus, UNAVAILABLE_LABEL);
+  assert.equal(VEHICLE_COMPATIBILITY_POLICY.verifiedFitmentDatabaseLoaded, false);
+  assert.ok(WARRANTY_RULES.length >= 2);
+
+  const zimaAuto = CATALOG_PRODUCTS.find((p) => p.id === 'zima-auto-60-smf56010');
+  const zimaHeavy = CATALOG_PRODUCTS.find((p) => p.id === 'zima-hd-150-lm65010');
+  assert.ok(zimaAuto && zimaHeavy);
+
+  const autoWarrantyText = getWarrantyRuleForProduct(zimaAuto, getBrandById('ZIMA'));
+  assert.ok(autoWarrantyText.includes('۱۴ ماه'));
+
+  const heavyWarrantyText = getWarrantyRuleForProduct(zimaHeavy, getBrandById('ZIMA'));
+  assert.equal(heavyWarrantyText, UNAVAILABLE_LABEL);
 });
 
 test('validation helpers validate mobile, serial, tracking codes, optional email, and attachments', () => {

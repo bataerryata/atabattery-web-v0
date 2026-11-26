@@ -24,10 +24,13 @@ import {
   ASSETS,
   BRAND_REGISTRY,
   CATALOG_PRODUCTS,
+  WARRANTY_RULES,
   getBrandCodeSummary,
   getBrandProducts,
+  getConstructionLabelFa,
   getDynamicCapacities,
   getDynamicCategories,
+  getDynamicConstructions,
   getDynamicDimensionProfiles,
   getPublishedBrands,
   type BrandDefinition,
@@ -71,6 +74,9 @@ interface ServiceMenuItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+const VERIFIED_WARRANTY_HIGHLIGHT =
+  WARRANTY_RULES.find((r) => r.isVerifiedInCatalog)?.titleFa ?? 'بررسی ضوابط ضمانت';
+
 const SERVICE_GROUPS: {
   title: string;
   items: ServiceMenuItem[];
@@ -81,7 +87,7 @@ const SERVICE_GROUPS: {
       {
         id: 'warranty',
         label: 'گارانتی و استعلام سریال',
-        desc: '۱۴ ماه ضمانت تعویض سری سواری زیما · فرم بررسی فرمت سریال (پیش‌نمایش فرانت‌اند)',
+        desc: `${VERIFIED_WARRANTY_HIGHLIGHT} · فرم بررسی فرمت سریال (پیش‌نمایش فرانت‌اند)`,
         badge: 'نیازمند اتصال سرور برای تایید برخط',
         icon: ShieldCheck,
       },
@@ -106,7 +112,7 @@ const SERVICE_GROUPS: {
       {
         id: 'downloads',
         label: 'دانلود کاتالوگ و فایل‌های فنی',
-        desc: 'دریافت کاتالوگ رسمی PDF شرکت قلب صنعت جهان و جداول مشخصات زیما',
+        desc: `دریافت کاتالوگ رسمی PDF شرکت قلب صنعت جهان و جداول مشخصات برندهای ${getBrandCodeSummary(BRAND_REGISTRY)}`,
         icon: FileDown,
       },
     ],
@@ -267,6 +273,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const allCapacities = getDynamicCapacities(CATALOG_PRODUCTS);
   const allDimensions = getDynamicDimensionProfiles(CATALOG_PRODUCTS);
   const allCategories = getDynamicCategories(CATALOG_PRODUCTS);
+  const allConstructions = getDynamicConstructions(CATALOG_PRODUCTS);
   const brandCodeSummary = getBrandCodeSummary(BRAND_REGISTRY);
 
   const isTransparentHeroHeader = currentPage === 'home' && !scrolled && !openDesktopMenu;
@@ -571,8 +578,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* Area A: Independent Product Brands from BRAND_REGISTRY */}
                   <div className="col-span-4 space-y-3">
                     <div className="flex items-center justify-between border-b border-[#202D3A]/80 pb-2">
-                      <span className="text-xs font-bold text-[#F2F6F8]">برندهای مستقل تولیدی</span>
-                      <span className="text-[11px] text-[#8294A6]">شرکت قلب صنعت جهان</span>
+                      <span className="text-xs font-bold text-[#F2F6F8]">برندهای قابل عرضه</span>
+                      <span className="text-[11px] text-[#8294A6]">آتا باتری</span>
                     </div>
 
                     <div className="space-y-3 max-h-[340px] overflow-y-auto pr-0.5">
@@ -679,7 +686,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
 
                       {/* Primary Discovery Links */}
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -691,7 +698,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               dimensionsKey: 'all',
                             })
                           }
-                          className="p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
+                          className="flex-1 min-w-[130px] p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
                         >
                           <span className="block text-xs font-bold text-[#00D2F8]">
                             مشاهده کاتالوگ محصولات
@@ -717,7 +724,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   dimensionsKey: 'all',
                                 })
                               }
-                              className="p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
+                              className="flex-1 min-w-[130px] p-2.5 rounded-lg bg-[#07111D]/90 border border-[#202D3A] hover:border-[#00D2F8]/55 hover:bg-[#0D1B2A] text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2F8]"
                             >
                               <span
                                 className="block text-xs font-bold"
@@ -739,8 +746,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <BatteryCharging className="h-3.5 w-3.5 text-[#00D2F8]" aria-hidden="true" />
                           <span>فیلتر بر اساس نوع باتری:</span>
                         </span>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {allCategories.slice(0, 2).map((cat) => (
+                        <div className="flex flex-wrap gap-1.5">
+                          {allCategories.map((cat) => (
                             <button
                               key={cat.id}
                               type="button"
@@ -753,41 +760,29 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   dimensionsKey: 'all',
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
+                              className="flex-1 min-w-[80px] px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
                             >
                               {cat.shortLabelFa}
                             </button>
                           ))}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handlePreset({
-                                brand: 'all',
-                                category: 'all',
-                                construction: 'Sealed',
-                                capacityAh: 'all',
-                                dimensionsKey: 'all',
-                              })
-                            }
-                            className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
-                          >
-                            سیلد (SMF)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handlePreset({
-                                brand: 'all',
-                                category: 'all',
-                                construction: 'non-Sealed',
-                                capacityAh: 'all',
-                                dimensionsKey: 'all',
-                              })
-                            }
-                            className="px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
-                          >
-                            غیرسیلد
-                          </button>
+                          {allConstructions.map((cons) => (
+                            <button
+                              key={cons}
+                              type="button"
+                              onClick={() =>
+                                handlePreset({
+                                  brand: 'all',
+                                  category: 'all',
+                                  construction: cons,
+                                  capacityAh: 'all',
+                                  dimensionsKey: 'all',
+                                })
+                              }
+                              className="flex-1 min-w-[90px] px-2.5 py-1.5 rounded-md bg-[#07111D] border border-[#202D3A] hover:border-[#00D2F8]/60 hover:bg-[#0D1B2A] text-[11px] font-semibold text-[#F2F6F8] transition-colors"
+                            >
+                              {getConstructionLabelFa(cons)}
+                            </button>
+                          ))}
                         </div>
                       </div>
 

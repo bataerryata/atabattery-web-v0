@@ -113,26 +113,110 @@ export const INTRO_MEDIA = {
   maxDurationMs: 5000,
 } as const;
 
-export const OFFICIAL_CONTACT = {
+export interface ParentCompanyProfile {
+  parentCompanyFa: string;
+  parentCompanyEn: string;
+  foundedYearFa: string;
+  parkOriginFa: string;
+  productScopeFa: string;
+  businessBrandFa: string;
+  businessBrandEn: string;
+  officialAtaLogoSrc: string;
+  headerLightAtaLogoSrc: string;
+  salesPhones: readonly string[];
+  hqPhones: readonly string[];
+  socialPhones: readonly string[];
+  websites: readonly string[];
+  addressFa: string;
+  isiriStandard: string;
+}
+
+export const PARENT_COMPANY: ParentCompanyProfile = {
   parentCompanyFa: 'شرکت قلب صنعت جهان',
   parentCompanyEn: 'Ghalb Sanat Jahan',
   foundedYearFa: '۱۳۹۴',
   parkOriginFa: 'پارک علم و فناوری تبریز',
   productScopeFa:
-    'تولیدکننده باتری‌های راه‌انداز خودروهای سبک و سنگین، موتورسیکلت و سامانه‌های UPS',
+    'فعال در زمینه تأمین و عرضه باتری‌های خودروهای سبک و سنگین و اقلام مرتبط',
   businessBrandFa: 'آتا باتری',
   businessBrandEn: 'ATA Battery',
   /** Official uploaded ATA Battery vector logo asset path */
-  officialAtaLogoSrc: '/assets/aistudio/Logo_ata_96f3b9d9.svg' as string,
+  officialAtaLogoSrc: '/assets/aistudio/Logo_ata_96f3b9d9.svg',
   /** Header-specific light SVG variant derived from the official vector paths (ice-white + cyan on transparent background) */
-  headerLightAtaLogoSrc: '/assets/aistudio/Logo_ata_header_light.svg' as string,
+  headerLightAtaLogoSrc: '/assets/aistudio/Logo_ata_header_light.svg',
   salesPhones: ['09960032373', '09143806550'],
   hqPhones: ['041-33122325', '041-33122321'],
   socialPhones: ['09960032373', '09143806550'],
   websites: ['www.atabattery.com', 'www.atabattery.ir'],
   addressFa: 'شهرک صنعتی تبریز ۴ (قاسم سلیمانی)، کوی نوآوران، نوآور ۱، پلاک ۹۹',
   isiriStandard: '7788534005',
-} as const;
+};
+
+/** Backwards-compatible alias for corporate contact details */
+export const OFFICIAL_CONTACT = PARENT_COMPANY;
+
+export interface CommercialAvailabilityPolicy {
+  defaultPriceStatus: string;
+  defaultInventoryStatus: string;
+  onlinePaymentEnabled: false;
+  disclosureFa: string;
+}
+
+export const COMMERCIAL_AVAILABILITY_POLICY: CommercialAvailabilityPolicy = {
+  defaultPriceStatus: UNAVAILABLE_LABEL,
+  defaultInventoryStatus: UNAVAILABLE_LABEL,
+  onlinePaymentEnabled: false,
+  disclosureFa:
+    'قیمت روز، موجودی انبار و شرایط فروش در این نسخه صرفاً پس از استعلام مستقیم از واحد فروش اعلام می‌شود و پرداخت آنلاین غیرفعال است.',
+};
+
+export interface VehicleCompatibilityPolicy {
+  verifiedFitmentDatabaseLoaded: false;
+  defaultStatus: string;
+  guidanceFa: string;
+}
+
+export const VEHICLE_COMPATIBILITY_POLICY: VehicleCompatibilityPolicy = {
+  verifiedFitmentDatabaseLoaded: false,
+  defaultStatus: UNAVAILABLE_LABEL,
+  guidanceFa:
+    'جدول تطبیق قطعی خودرو به باتری در سامانه فعلی بارگذاری نشده است و تطبیق ابعاد قالب، پایه نگه‌دارنده و چیدمان قطب پیش از خرید نیازمند استعلام کارشناس است.',
+};
+
+export interface WarrantyRule {
+  id: string;
+  brandId: ProductBrand | 'ALL';
+  category: BatteryCategory | 'all';
+  isVerifiedInCatalog: boolean;
+  badgeFa: string;
+  titleFa: string;
+  summaryFa: string;
+  standardRef?: string;
+}
+
+export const WARRANTY_RULES: WarrantyRule[] = [
+  {
+    id: 'zima-automotive',
+    brandId: 'ZIMA',
+    category: 'automotive',
+    isVerifiedInCatalog: true,
+    badgeFa: 'اطلاعات مندرج در کاتالوگ رسمی (سری سواری زیما)',
+    titleFa: '۱۴ ماه ضمانت تعویض (خودروهای سواری ZIMA)',
+    summaryFa:
+      'بر اساس کاتالوگ رسمی خودروهای سواری زیما، این محصولات با «۱۴ ماه ضمانت واقعی تعویض» و استاندارد ملی ایران به شماره ۷۷۸۸۵۳۴۰۰۵ معرفی شده‌اند. جزئیات کامل شرایط، استثنائات و ثبت سریال نیازمند استعلام رسمی است.',
+    standardRef: PARENT_COMPANY.isiriStandard,
+  },
+  {
+    id: 'zima-heavy-and-inquiry-brands',
+    brandId: 'ALL',
+    category: 'heavy-duty',
+    isVerifiedInCatalog: false,
+    badgeFa: 'سایر رده‌ها و برندهای استعلامی',
+    titleFa: `وضعیت ضوابط تفصیلی: ${UNAVAILABLE_LABEL}`,
+    summaryFa:
+      'مدت گارانتی باتری‌های سنگین زیما (۱۵۰ و ۲۰۰ آمپرساعت)، شرایط گارانتی برندهای فاقد دیتاشیت منتشرشده (مانند ASA) و متن کامل آیین‌نامه شرایط ابطال ضمانت در داده‌های فعلی موجود نیست و نیازمند استعلام است.',
+  },
+];
 
 export const PRODUCT_CATEGORIES: CategoryDefinition[] = [
   {
@@ -175,14 +259,14 @@ export const BRAND_REGISTRY: BrandDefinition[] = [
     nameEn: 'ASA',
     accentHex: '#D4AF37',
     wordmarkAccentTrailingChars: 1,
-    taglineFa: 'برند مستقل باتری تولیدی شرکت قلب صنعت جهان',
+    taglineFa: 'برند قابل عرضه در سبد محصولات آتا باتری',
     statusFa: 'نیازمند استعلام — کاتالوگ فنی در دست بارگذاری',
     publicationStatus: 'inquiry-only',
     supportedCategories: ['automotive', 'heavy-duty'],
     catalogCount: 0,
     hasCatalogSpecs: false,
     summaryFa:
-      'آسا (ASA) یکی از برندهای مستقل محصول تولیدی شرکت قلب صنعت جهان در مجموعه آتا باتری است. در نسخه فعلی، فهرست مدل‌ها، ظرفیت‌ها و دیتاشیت فنی اختصاصی برند آسا ثبت نشده و دریافت اطلاعات دقیق نیازمند استعلام مستقیم از واحد فروش است.',
+      'آسا (ASA) یکی از برندهای قابل عرضه در سبد آتا باتری است. در نسخه فعلی، فهرست مدل‌ها، ظرفیت‌ها و دیتاشیت فنی اختصاصی برند آسا ثبت نشده و دریافت اطلاعات دقیق نیازمند استعلام از واحد فروش است.',
   },
 ];
 
@@ -214,20 +298,20 @@ export interface UsedBatteryPurchasePolicy {
 }
 
 export const USED_BATTERY_PURCHASE_POLICY: UsedBatteryPurchasePolicy = {
-  titleFa: 'خرید و تعویض باتری فرسوده (پذیرش تمام برندها)',
-  headlineFa: 'باتری فرسوده خود را با هر برندی بفروشید یا از فاکتور باتری جدید کسر کنید.',
+  titleFa: 'تحویل باتری فرسوده هم‌زمان با خرید باتری جدید',
+  headlineFa: 'هنگام خرید باتری جدید، باتری فرسوده خود را تحویل دهید.',
   policyStatementFa:
-    'باتری فرسوده شما با هر برندی قابل پذیرش است. مبلغ خرید بر اساس ظرفیت آمپرساعت (Ah) و ضوابط کارشناسی شرکت تعیین میشود.',
+    'خرید مستقل باتری فرسوده انجام نمی‌شود و پذیرش باتری فرسوده فقط هم‌زمان با خرید باتری جدید امکان‌پذیر است. باتری فرسوده با هر برندی پذیرفته می‌شود و مبلغ آن فقط پس از بررسی و تأیید کارشناسی مشخص خواهد شد.',
   expertNoteFa:
-    'باتری فرسوده شما با هر برندی قابل پذیرش است. مبلغ خرید بر اساس ظرفیت آمپرساعت (Ah) و ضوابط کارشناسی شرکت تعیین میشود.',
+    'پذیرش باتری فرسوده با هر برندی فقط هم‌زمان با خرید باتری جدید انجام می‌شود و مبلغ نهایی پس از بررسی و تأیید کارشناسی تعیین می‌گردد.',
   allBrandsAccepted: true,
   officialRatePerAhToman: null,
-  unconfiguredQuoteLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
+  unconfiguredQuoteLabel: 'مبلغ پس از بررسی و تأیید کارشناسی تعیین می‌شود',
   newBatteryPriceLabel: 'نیازمند استعلام',
-  tradeInCreditLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
-  payableAmountLabel: 'مبلغ پس از بررسی و استعلام تعیین میشود',
+  tradeInCreditLabel: 'مبلغ پس از بررسی و تأیید کارشناسی تعیین می‌شود',
+  payableAmountLabel: 'مبلغ پس از بررسی و تأیید کارشناسی تعیین می‌شود',
   unknownCapacityLabel: 'نامشخص / بررسی توسط کارشناس',
-  otherBrandLabel: 'سایر برندها (برندهای متفرقه داخلی و خارجی)',
+  otherBrandLabel: 'سایر برندها (متفرقه داخلی و خارجی)',
   unknownBrandLabel: 'نامشخص / بدون اطلاع از برند',
 };
 
@@ -767,6 +851,87 @@ export function getBrandCodeSummary(
   separator = ' و ',
 ): string {
   return brands.map((b) => b.nameEn).join(separator);
+}
+
+export function getBrandSkuCount(
+  brandId: string,
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+): number {
+  return getBrandProducts(brandId, products).length;
+}
+
+export function getDynamicVoltages(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  category: string = 'all',
+): number[] {
+  const pool = products.filter(
+    (p) =>
+      (brandId === 'all' || p.brand === brandId) &&
+      (category === 'all' || p.category === category),
+  );
+  return Array.from(
+    new Set(
+      pool
+        .map((p) => p.voltage)
+        .filter((v): v is number => typeof v === 'number' && Number.isFinite(v)),
+    ),
+  ).sort((a, b) => a - b);
+}
+
+export function getDynamicConstructions(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  category: string = 'all',
+): BatteryConstruction[] {
+  const pool = products.filter(
+    (p) =>
+      (brandId === 'all' || p.brand === brandId) &&
+      (category === 'all' || p.category === category),
+  );
+  return Array.from(
+    new Set(
+      pool.map((p) => p.construction).filter((c): c is BatteryConstruction => Boolean(c)),
+    ),
+  );
+}
+
+export function getDynamicCaseTypes(
+  products: readonly BatteryProduct[] = CATALOG_PRODUCTS,
+  brandId: string = 'all',
+  category: string = 'all',
+): CaseType[] {
+  const pool = products.filter(
+    (p) =>
+      (brandId === 'all' || p.brand === brandId) &&
+      (category === 'all' || p.category === category),
+  );
+  return Array.from(
+    new Set(pool.map((p) => p.caseType).filter((ct): ct is CaseType => Boolean(ct))),
+  );
+}
+
+export function getConstructionLabelFa(construction: BatteryConstruction): string {
+  if (construction === 'Sealed') return 'سیلد (Sealed)';
+  if (construction === 'non-Sealed') return 'غیرسیلد (non-Sealed)';
+  return construction;
+}
+
+export function getWarrantyRuleForProduct(
+  product: BatteryProduct,
+  brand?: BrandDefinition,
+  rules: readonly WarrantyRule[] = WARRANTY_RULES,
+): string {
+  if (product.warrantyNoteFa) return product.warrantyNoteFa;
+  const exact = rules.find(
+    (r) =>
+      (r.brandId === product.brand || r.brandId === 'ALL') &&
+      (r.category === product.category || r.category === 'all') &&
+      r.isVerifiedInCatalog,
+  );
+  if (exact) return exact.summaryFa;
+  if (brand?.defaultWarrantyFa) return brand.defaultWarrantyFa;
+  return UNAVAILABLE_LABEL;
 }
 
 export interface VehicleMakeOption {

@@ -17,9 +17,13 @@ import {
   getBrandCodeSummary,
   getBrandNamesSummaryFa,
   getBrandProducts,
+  getConstructionLabelFa,
   getDynamicCapacities,
+  getDynamicCaseTypes,
   getDynamicCategories,
+  getDynamicConstructions,
   getDynamicDimensionProfiles,
+  getDynamicVoltages,
   getPublishedBrands,
   type BatteryCategory,
   type BatteryConstruction,
@@ -34,7 +38,11 @@ import {
   type CatalogFilterState,
   type SortOption,
 } from '../utils/catalogLogic';
-import { BrandInquiryNoticeCard, BrandSelectorTabs } from '../components/BrandMarks';
+import {
+  BrandInquiryNoticeCard,
+  BrandSelectorTabs,
+  CapacityEnergyScale,
+} from '../components/BrandMarks';
 import {
   Breadcrumb,
   Drawer,
@@ -114,37 +122,18 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   );
 
   const dynamicVoltages = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          CATALOG_PRODUCTS.map((p) => p.voltage).filter(
-            (v): v is number => typeof v === 'number' && Number.isFinite(v),
-          ),
-        ),
-      ).sort((a, b) => a - b),
-    [],
+    () => getDynamicVoltages(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
   );
 
   const dynamicConstructions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          CATALOG_PRODUCTS.map((p) => p.construction).filter((c): c is BatteryConstruction =>
-            Boolean(c),
-          ),
-        ),
-      ),
-    [],
+    () => getDynamicConstructions(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
   );
 
   const dynamicCaseTypes = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          CATALOG_PRODUCTS.map((p) => p.caseType).filter((ct): ct is CaseType => Boolean(ct)),
-        ),
-      ),
-    [],
+    () => getDynamicCaseTypes(CATALOG_PRODUCTS, filters.brand),
+    [filters.brand],
   );
 
   const filteredProducts = useMemo(
@@ -251,105 +240,113 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       </div>
 
       {/* Voltage & Construction */}
-      <div className="space-y-3 pt-3 border-t border-[#202D3A]">
-        <div>
-          <label htmlFor={`${idPrefix}-voltage`} className="block font-bold text-[#F2F6F8] mb-1.5">
-            ولتاژ اسمی
-          </label>
-          <select
-            id={`${idPrefix}-voltage`}
-            value={String(filters.voltage)}
-            onChange={(e) =>
-              updateFilters((f) => ({
-                ...f,
-                voltage: e.target.value === 'all' ? 'all' : Number(e.target.value),
-              }))
-            }
-            className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
-          >
-            <option value="all">همه ولتاژها</option>
-            {dynamicVoltages.map((v) => (
-              <option key={v} value={String(v)}>
-                {v} V
-              </option>
-            ))}
-          </select>
-        </div>
+      {(dynamicVoltages.length > 0 || dynamicConstructions.length > 0) && (
+        <div className="space-y-3 pt-3 border-t border-[#202D3A]">
+          {dynamicVoltages.length > 0 && (
+            <div>
+              <label htmlFor={`${idPrefix}-voltage`} className="block font-bold text-[#F2F6F8] mb-1.5">
+                ولتاژ اسمی
+              </label>
+              <select
+                id={`${idPrefix}-voltage`}
+                value={String(filters.voltage)}
+                onChange={(e) =>
+                  updateFilters((f) => ({
+                    ...f,
+                    voltage: e.target.value === 'all' ? 'all' : Number(e.target.value),
+                  }))
+                }
+                className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
+              >
+                <option value="all">همه ولتاژها</option>
+                {dynamicVoltages.map((v) => (
+                  <option key={v} value={String(v)}>
+                    {v} V
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-        <div>
-          <label
-            htmlFor={`${idPrefix}-construction`}
-            className="block font-bold text-[#F2F6F8] mb-1.5"
-          >
-            نوع ساختار
-          </label>
-          <select
-            id={`${idPrefix}-construction`}
-            value={filters.construction}
-            onChange={(e) =>
-              updateFilters((f) => ({
-                ...f,
-                construction: e.target.value as 'all' | BatteryConstruction,
-              }))
-            }
-            className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
-          >
-            <option value="all">همه ساختارها</option>
-            {dynamicConstructions.map((cons) => (
-              <option key={cons} value={cons}>
-                {cons === 'Sealed'
-                  ? 'سیلد (Sealed)'
-                  : cons === 'non-Sealed'
-                    ? 'غیرسیلد (non-Sealed)'
-                    : cons}
-              </option>
-            ))}
-          </select>
+          {dynamicConstructions.length > 0 && (
+            <div>
+              <label
+                htmlFor={`${idPrefix}-construction`}
+                className="block font-bold text-[#F2F6F8] mb-1.5"
+              >
+                نوع ساختار
+              </label>
+              <select
+                id={`${idPrefix}-construction`}
+                value={filters.construction}
+                onChange={(e) =>
+                  updateFilters((f) => ({
+                    ...f,
+                    construction: e.target.value as 'all' | BatteryConstruction,
+                  }))
+                }
+                className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
+              >
+                <option value="all">همه ساختارها</option>
+                {dynamicConstructions.map((cons) => (
+                  <option key={cons} value={cons}>
+                    {getConstructionLabelFa(cons)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* Case Type & Exact Dimensions */}
-      <div className="space-y-3 pt-3 border-t border-[#202D3A]">
-        <div>
-          <label htmlFor={`${idPrefix}-case-type`} className="block font-bold text-[#F2F6F8] mb-1.5">
-            تیپ قالب (Type)
-          </label>
-          <select
-            id={`${idPrefix}-case-type`}
-            value={filters.caseType}
-            onChange={(e) =>
-              updateFilters((f) => ({ ...f, caseType: e.target.value as 'all' | CaseType }))
-            }
-            className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
-          >
-            <option value="all">همه تیپ‌های قالب</option>
-            {dynamicCaseTypes.map((ct) => (
-              <option key={ct} value={ct}>
-                {ct}
-              </option>
-            ))}
-          </select>
-        </div>
+      {(dynamicCaseTypes.length > 0 || dynamicDimensions.length > 0) && (
+        <div className="space-y-3 pt-3 border-t border-[#202D3A]">
+          {dynamicCaseTypes.length > 0 && (
+            <div>
+              <label htmlFor={`${idPrefix}-case-type`} className="block font-bold text-[#F2F6F8] mb-1.5">
+                تیپ قالب (Type)
+              </label>
+              <select
+                id={`${idPrefix}-case-type`}
+                value={filters.caseType}
+                onChange={(e) =>
+                  updateFilters((f) => ({ ...f, caseType: e.target.value as 'all' | CaseType }))
+                }
+                className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
+              >
+                <option value="all">همه تیپ‌های قالب</option>
+                {dynamicCaseTypes.map((ct) => (
+                  <option key={ct} value={ct}>
+                    {ct}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-        <div>
-          <label htmlFor={`${idPrefix}-dimensions`} className="block font-bold text-[#F2F6F8] mb-1.5">
-            ابعاد دقیق جدول (L×W×H)
-          </label>
-          <select
-            id={`${idPrefix}-dimensions`}
-            value={filters.dimensionsKey ?? 'all'}
-            onChange={(e) => updateFilters((f) => ({ ...f, dimensionsKey: e.target.value }))}
-            className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
-          >
-            <option value="all">همه ابعاد کاتالوگ</option>
-            {dynamicDimensions.map((dim) => (
-              <option key={dim.key} value={dim.key}>
-                {dim.dimensionsMm} — {dim.labelFa}
-              </option>
-            ))}
-          </select>
+          {dynamicDimensions.length > 0 && (
+            <div>
+              <label htmlFor={`${idPrefix}-dimensions`} className="block font-bold text-[#F2F6F8] mb-1.5">
+                ابعاد دقیق جدول (L×W×H)
+              </label>
+              <select
+                id={`${idPrefix}-dimensions`}
+                value={filters.dimensionsKey ?? 'all'}
+                onChange={(e) => updateFilters((f) => ({ ...f, dimensionsKey: e.target.value }))}
+                className="w-full h-10 bg-[#07111D] border border-[#202D3A] focus:border-[#00D2F8] rounded-md px-3 text-xs text-[#F2F6F8] focus:outline-none"
+              >
+                <option value="all">همه ابعاد کاتالوگ</option>
+                {dynamicDimensions.map((dim) => (
+                  <option key={dim.key} value={dim.key}>
+                    {dim.dimensionsMm} — {dim.labelFa}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* Honest Compatibility & Price/Stock Status Filters */}
       <div className="space-y-3 pt-3 border-t border-[#202D3A]">
@@ -431,15 +428,24 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       <div className="ata-card rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#202D3A]">
           <div className="space-y-1">
-            <span className="block text-xs font-semibold text-[#00D2F8]">انتخاب برند تولیدی</span>
+            <span className="block text-xs font-semibold text-[#00D2F8]">انتخاب برند قابل عرضه</span>
             <p className="text-[11px] text-[#8294A6]">
-              هر برند در ساختار محصول آتا باتری هویت، مشخصات و وضعیت انتشار مستقل دارد.
+              هر برند در سبد محصولات آتا باتری هویت، مشخصات و وضعیت انتشار مستقل دارد.
             </p>
           </div>
           <BrandSelectorTabs
             selectedBrand={filters.brand}
             onSelectBrand={(brand: 'all' | ProductBrand) =>
-              updateFilters((f) => ({ ...f, brand, capacityAh: 'all', dimensionsKey: 'all' }))
+              updateFilters((f) => ({
+                ...f,
+                brand,
+                category: 'all',
+                capacityAh: 'all',
+                voltage: 'all',
+                construction: 'all',
+                caseType: 'all',
+                dimensionsKey: 'all',
+              }))
             }
           />
         </div>
@@ -552,6 +558,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Connected Capacity Energy Scale (Desktop & Mobile Quick Filter) */}
+        <div className="pt-3 border-t border-[#202D3A]">
+          <CapacityEnergyScale
+            selectedCapacity={filters.capacityAh}
+            capacities={dynamicCapacities}
+            disabled={isSelectedBrandInquiryOnly}
+            resultCount={filteredProducts.length}
+            onSelectCapacity={(cap) => updateFilters((f) => ({ ...f, capacityAh: cap }))}
+          />
         </div>
 
         {/* Status Summary Strip */}

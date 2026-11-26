@@ -38,7 +38,7 @@ export interface CartItem {
 
 export type OldBatteryCategory = 'automotive' | 'heavy-duty' | 'motorcycle' | 'unknown';
 export type UsedBatteryBrandSelection = 'other' | 'unknown' | ProductBrand;
-export type UsedBatteryServiceMode = 'sell-used-only' | 'trade-in-with-new';
+export type UsedBatteryServiceMode = 'new-only' | 'trade-in-with-new';
 
 export interface TradeInDraft {
   enabled: boolean;
@@ -53,13 +53,28 @@ export interface TradeInDraft {
   photoName?: string;
 }
 
+const DEFAULT_PUBLISHED_BRAND_ID: ProductBrand =
+  BRAND_REGISTRY.find(
+    (b) => b.publicationStatus === 'published' && CATALOG_PRODUCTS.some((p) => p.brand === b.id),
+  )?.id ??
+  BRAND_REGISTRY[0]?.id ??
+  'ZIMA';
+
+const DEFAULT_TARGET_PRODUCT_ID: string =
+  CATALOG_PRODUCTS.find(
+    (p) => p.brand === DEFAULT_PUBLISHED_BRAND_ID && p.capacityAh === 60,
+  )?.id ??
+  CATALOG_PRODUCTS.find((p) => p.brand === DEFAULT_PUBLISHED_BRAND_ID)?.id ??
+  CATALOG_PRODUCTS[0]?.id ??
+  '';
+
 export const DEFAULT_TRADE_IN_DRAFT: TradeInDraft = {
   enabled: false,
   serviceMode: 'trade-in-with-new',
   usedBrandSelection: 'other',
   usedCustomBrandName: '',
-  targetBrand: BRAND_REGISTRY[0]?.id ?? 'ZIMA',
-  targetProductId: CATALOG_PRODUCTS[2]?.id ?? CATALOG_PRODUCTS[0]?.id ?? '',
+  targetBrand: DEFAULT_PUBLISHED_BRAND_ID,
+  targetProductId: DEFAULT_TARGET_PRODUCT_ID,
   oldCategory: 'automotive',
   oldCapacityAh: 'unknown',
   oldConditionNotes: '',
@@ -377,36 +392,30 @@ export function buildTradeInInvoiceSummary(
       ? `${draft.oldCapacityAh} Ah`
       : policy.unknownCapacityLabel;
 
-  if (!draft.enabled) {
+  const hasUsedBattery = draft.enabled && draft.serviceMode === 'trade-in-with-new';
+
+  if (!hasUsedBattery) {
     return {
       tradeInAttached: false,
       serviceMode: draft.serviceMode,
-      usedBrandSummaryFa,
-      usedCapacitySummaryFa,
+      usedBrandSummaryFa: 'بدون تحویل باتری فرسوده',
+      usedCapacitySummaryFa: '—',
       newBatteryPriceStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
-      tradeInCreditStatus: 'فعال نشده',
+      tradeInCreditStatus: 'ندارد (خرید بدون تحویل باتری فرسوده)',
       finalPayableStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
       expertPolicyNote: policy.policyStatementFa,
       quoteResult: quote,
     };
   }
 
-  const finalLabel =
-    draft.serviceMode === 'sell-used-only'
-      ? quote.quoteStatusFa
-      : policy.payableAmountLabel;
-
   return {
     tradeInAttached: true,
-    serviceMode: draft.serviceMode,
+    serviceMode: 'trade-in-with-new',
     usedBrandSummaryFa,
     usedCapacitySummaryFa,
-    newBatteryPriceStatus:
-      draft.serviceMode === 'sell-used-only'
-        ? 'بدون خرید باتری جدید (فروش مستقل داغی)'
-        : TRADE_IN_POLICY.newBatteryPriceLabel,
+    newBatteryPriceStatus: TRADE_IN_POLICY.newBatteryPriceLabel,
     tradeInCreditStatus: quote.quoteStatusFa,
-    finalPayableStatus: finalLabel,
+    finalPayableStatus: policy.payableAmountLabel,
     expertPolicyNote: policy.policyStatementFa,
     quoteResult: quote,
   };
@@ -485,8 +494,8 @@ export function evaluateVehicleCompatibility(
 ): SelectorEvaluation {
   const selectedBrandDef =
     brandFilter === 'all' ? undefined : getBrandById(brandFilter, brands);
-  const brandPool =
-    brandFilter === 'all' ? products : products.filter((p) => p.brand === brandFilter);
+  const brandPool: BatteryProduct[] =
+    brandFilter === 'all' ? [...products] : products.filter((p) => p.brand === brandFilter);
 
   // Strict data integrity: inquiry-only, coming-soon, or unpopulated brands never fabricate products
   if (
@@ -500,7 +509,7 @@ export function evaluateVehicleCompatibility(
       verifiedInDatabase: false,
       brandSelected: brandFilter,
       statusLabelFa: `برند ${labelFa} (${labelEn}) — نیازمند استعلام کارشناس`,
-      explanationFa: `فهرست مدل‌ها و دیتاشیت فنی برند ${labelFa} (${labelEn}) در نسخه فعلی بارگذاری نشده است. ما هرگز مدل یا ظرفیت تاییدنشده برای برند ${labelEn} تولید نمی‌کنیم؛ برای دریافت کاتالوگ و تطبیق دقیق با خودروی خود درخواست استعلام ثبت کنید.`,
+      explanationFa: `فهرست مدل‌ها و دیتاشیت فنی برند ${labelFa} (${labelEn}) در نسخه فعلی بارگذاری نشده است. برای دریافت کاتالوگ و تطبیق دقیق با خودروی خود درخواست استعلام ثبت کنید.`,
       candidateProducts: [],
     };
   }
@@ -547,16 +556,20 @@ export function evaluateVehicleCompatibility(
   }
 
   const isHeavy = makeName.includes('تجاری') || makeName.includes('سنگین');
+  const preferredCategory: BatteryCategory = isHeavy ? 'heavy-duty' : 'automotive';
+  const hasPreferredCategory = brandPool.some((p) => p.category === preferredCategory);
   const candidates =
     categoryFilter !== 'all'
       ? categoryPool
-      : brandPool.filter((p) => (isHeavy ? p.category === 'heavy-duty' : p.category === 'automotive'));
+      : hasPreferredCategory
+        ? brandPool.filter((p) => p.category === preferredCategory)
+        : brandPool;
 
   return {
     verifiedInDatabase: false,
     brandSelected: brandFilter,
     statusLabelFa: 'نیازمند استعلام و تایید کارشناس فنی',
-    explanationFa: `برای خودروی «${makeName} — ${modelName} (${yearLabel})»، جدول تطبیق قطعی کارخانه‌ای در سامانه فعلی بارگذاری نشده است. ما هرگز سازگاری تاییدنشده نمایش نمی‌دهیم؛ لطفاً مشخصات قالب (طول، عرض، ارتفاع و پایه) را بررسی یا درخواست استعلام فنی ثبت کنید.`,
+    explanationFa: `برای خودروی «${makeName} — ${modelName} (${yearLabel})»، جدول تطبیق قطعی خودرو به باتری در سامانه فعلی بارگذاری نشده است. لطفاً مشخصات قالب (طول، عرض، ارتفاع و پایه) را بررسی یا درخواست استعلام فنی ثبت کنید.`,
     candidateProducts: candidates,
   };
 }

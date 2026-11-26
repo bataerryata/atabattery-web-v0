@@ -253,3 +253,76 @@ test('relevant dimension profiles and capacities strictly match selected car cat
   assert.deepEqual(getRelevantCapacities('heavy-duty'), [150, 200]);
   assert.deepEqual(getRelevantCapacities('all'), [50, 55, 60, 66, 74, 150, 200]);
 });
+
+test('motorcycle selection dynamically activates when a future published brand adds verified motorcycle SKUs', () => {
+  const brands: BrandDefinition[] = [
+    ...BRAND_REGISTRY,
+    {
+      id: 'MOTOX',
+      slug: 'motox',
+      nameFa: 'موتو ایکس',
+      nameEn: 'MOTOX',
+      accentHex: '#38BDF8',
+      taglineFa: 'سری موتورسیکلت',
+      statusFa: 'فعال',
+      publicationStatus: 'published',
+      supportedCategories: ['motorcycle'],
+      catalogCount: 1,
+      hasCatalogSpecs: true,
+      summaryFa: 'کاتالوگ تست موتورسیکلت.',
+    },
+  ];
+
+  const motoSku: BatteryProduct = {
+    id: 'motox-12-9ah',
+    brand: 'MOTOX',
+    parentCompany: 'شرکت قلب صنعت جهان',
+    businessIdentity: 'ATA Battery',
+    nameFa: 'باتری موتورسیکلت موتو ایکس ۹ آمپر',
+    shortTitleFa: 'موتو ایکس ۹ آمپر',
+    category: 'motorcycle',
+    categoryFa: 'موتورسیکلت',
+    caseType: null,
+    modelCode: 'YTX9',
+    construction: 'AGM',
+    constructionFa: 'AGM موتورسیکلت',
+    voltage: 12,
+    capacityAh: 9,
+    cca: 135,
+    terminalType: null,
+    terminalLayout: null,
+    holdDown: null,
+    dimensions: { length: 150, width: 87, height: 105, totalHeight: 105 },
+    weightKg: null,
+    priceStatus: UNAVAILABLE_LABEL,
+    inventoryStatus: UNAVAILABLE_LABEL,
+    vehicleCompatibilityStatus: UNAVAILABLE_LABEL,
+    warrantyNoteFa: null,
+    image: null,
+    highlightsFa: [],
+    faqs: [],
+  };
+
+  const motoFlow = evaluateSelectorFlow(
+    [...CATALOG_PRODUCTS, motoSku],
+    {
+      vehicleType: 'motorcycle',
+      inputMode: 'manual',
+      brandFilter: 'MOTOX',
+      makeName: 'یاماها',
+      modelName: 'آیروکس (Aerox)',
+      yearLabel: '۱۴۰۱ تا ۱۴۰۵',
+      carCategoryFilter: 'all',
+      manualCapacityAh: 9,
+      manualDimensionsKey: null,
+      manualConstruction: 'AGM',
+    },
+    brands,
+  );
+
+  assert.equal(motoFlow.hasVerifiedCatalogSupport, true);
+  assert.equal(motoFlow.verifiedVehicleFitment, false);
+  assert.equal(motoFlow.candidateProducts.length, 1);
+  assert.equal(motoFlow.candidateProducts[0].id, 'motox-12-9ah');
+});
+

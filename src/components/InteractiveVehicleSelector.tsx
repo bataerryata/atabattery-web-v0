@@ -23,8 +23,10 @@ import {
   getBrandById,
   getBrandCodeSummary,
   getBrandProducts,
+  getConstructionLabelFa,
   getDynamicCapacities,
   getDynamicCategories,
+  getDynamicConstructions,
   getDynamicDimensionProfiles,
   getPublishedBrands,
   type BatteryCategory,
@@ -152,6 +154,27 @@ export const InteractiveVehicleSelector: React.FC<InteractiveVehicleSelectorProp
   const dynamicCarCategories = useMemo(
     () => getDynamicCategories(CATALOG_PRODUCTS, isBrandInquiryOnly ? 'all' : selectedBrand),
     [isBrandInquiryOnly, selectedBrand],
+  );
+
+  const relevantConstructions = useMemo(
+    () =>
+      getDynamicConstructions(
+        CATALOG_PRODUCTS,
+        isBrandInquiryOnly ? 'all' : selectedBrand,
+        carCategoryFilter,
+      ),
+    [carCategoryFilter, isBrandInquiryOnly, selectedBrand],
+  );
+
+  const hasPublishedMotoCatalog = useMemo(
+    () =>
+      CATALOG_PRODUCTS.some(
+        (p) =>
+          p.category === 'motorcycle' &&
+          publishedBrands.some((b) => b.id === p.brand) &&
+          (selectedBrand === 'all' || p.brand === selectedBrand),
+      ),
+    [publishedBrands, selectedBrand],
   );
 
   const handleCarCategoryChange = (nextCategory: 'all' | BatteryCategory) => {
@@ -660,20 +683,52 @@ export const InteractiveVehicleSelector: React.FC<InteractiveVehicleSelectorProp
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#07111D]/80 border border-[#202D3A] rounded-xl p-4">
               <div className="space-y-1.5">
                 <span className="block text-xs font-bold text-[#00D2F8]">
-                  برند تولیدی در مجموعه آتا باتری
+                  برند قابل عرضه در آتا باتری
                 </span>
                 <BrandSelectorTabs
                   selectedBrand={selectedBrand}
                   onSelectBrand={(brand) => {
                     setSelectedBrand(brand);
                     const def = brand === 'all' ? undefined : getBrandById(brand, BRAND_REGISTRY);
+                    const brandSkus = getBrandProducts(brand, CATALOG_PRODUCTS);
                     const hasSkus =
                       brand === 'all' ||
-                      (def?.publicationStatus === 'published' &&
-                        getBrandProducts(brand, CATALOG_PRODUCTS).length > 0);
+                      (def?.publicationStatus === 'published' && brandSkus.length > 0);
                     if (!hasSkus) {
                       setManualCapacity(null);
                       setManualDimensionsKey(null);
+                      setManualConstruction('all');
+                      return;
+                    }
+                    const nextCats = getDynamicCategories(CATALOG_PRODUCTS, brand);
+                    const nextCategory =
+                      carCategoryFilter !== 'all' &&
+                      !nextCats.some((c) => c.id === carCategoryFilter)
+                        ? (nextCats[0]?.id ?? 'all')
+                        : carCategoryFilter;
+                    setCarCategoryFilter(nextCategory);
+                    const validCaps = getDynamicCapacities(CATALOG_PRODUCTS, brand, nextCategory);
+                    if (manualCapacity !== null && !validCaps.includes(manualCapacity)) {
+                      setManualCapacity(null);
+                    }
+                    const validDims = getDynamicDimensionProfiles(
+                      CATALOG_PRODUCTS,
+                      brand,
+                      nextCategory,
+                    );
+                    if (
+                      manualDimensionsKey &&
+                      !validDims.some((d) => d.key === manualDimensionsKey)
+                    ) {
+                      setManualDimensionsKey(null);
+                    }
+                    const validCons = getDynamicConstructions(
+                      CATALOG_PRODUCTS,
+                      brand,
+                      nextCategory,
+                    );
+                    if (manualConstruction !== 'all' && !validCons.includes(manualConstruction)) {
+                      setManualConstruction('all');
                     }
                   }}
                 />
@@ -901,13 +956,13 @@ export const InteractiveVehicleSelector: React.FC<InteractiveVehicleSelectorProp
                         aria-label="نوع ساختار باتری"
                         className="flex flex-wrap gap-2"
                       >
-                        {(
-                          [
-                            { id: 'all', label: 'همه انواع' },
-                            { id: 'Sealed', label: 'سیلد (Sealed MF)' },
-                            { id: 'non-Sealed', label: 'غیرسیلد (non-Sealed)' },
-                          ] as { id: 'all' | BatteryConstruction; label: string }[]
-                        ).map((typeOpt) => (
+                        {[
+                          { id: 'all' as const, label: 'همه انواع' },
+                          ...relevantConstructions.map((cons) => ({
+                            id: cons,
+                            label: getConstructionLabelFa(cons),
+                          })),
+                        ].map((typeOpt) => (
                           <button
                             key={typeOpt.id}
                             type="button"
@@ -1035,38 +1090,83 @@ export const InteractiveVehicleSelector: React.FC<InteractiveVehicleSelectorProp
                 </motion.div>
               )}
 
-              {selectedVehicleType === 'motorcycle' && inputMode === 'manual' && (
-                <motion.div
-                  key="moto-manual-inputs"
-                  data-testid="moto-manual-inputs"
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: MOTION_DURATIONS.cardHover, ease: MOTION_EASE.precision }}
-                  className="bg-[#07111D]/85 border border-[#D4AF37]/35 rounded-xl p-5 sm:p-6 space-y-4"
-                >
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#D4AF37]">
-                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>انتخاب دستی مشخصات باتری موتورسیکلت — دیتاشیت در انتظار بارگذاری</span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-                    مطابق مستندات رسمی <strong className="text-[#F2F6F8]">{OFFICIAL_CONTACT.parentCompanyFa}</strong>،
-                    باتری‌های راه‌انداز موتورسیکلت جزو تولیدات کارخانه هستند؛ اما جدول ظرفیت‌های
-                    اختصاصی موتورسیکلت (Ah)، ابعاد دقیق قاب و چیدمان قطب هنوز در این سامانه ثبت نشده
-                    است. بنابراین مقادیر فرضی نمایش داده نمی‌شود و استعلام از طریق فرم زیر انجام می‌گیرد.
-                  </p>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setInputMode('vehicle')}
-                      className="min-h-[38px] px-4 py-1.5 rounded-md bg-[#030B14] border border-[#202D3A] hover:border-[#00D2F8] text-xs font-semibold text-[#00D2F8] inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      <Bike className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>بازگشت به انتخاب سازنده و مدل موتورسیکلت</span>
-                    </button>
-                  </div>
-                </motion.div>
-              )}
+              {selectedVehicleType === 'motorcycle' &&
+                inputMode === 'manual' &&
+                !hasPublishedMotoCatalog && (
+                  <motion.div
+                    key="moto-manual-inputs"
+                    data-testid="moto-manual-inputs"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: MOTION_DURATIONS.cardHover, ease: MOTION_EASE.precision }}
+                    className="bg-[#07111D]/85 border border-[#D4AF37]/35 rounded-xl p-5 sm:p-6 space-y-4"
+                  >
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#D4AF37]">
+                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>انتخاب دستی مشخصات باتری موتورسیکلت — دیتاشیت در انتظار بارگذاری</span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
+                      در{' '}
+                      <strong className="text-[#F2F6F8]">{OFFICIAL_CONTACT.businessBrandFa}</strong>،
+                      باتری‌های راه‌انداز موتورسیکلت از طریق واحد فروش قابل استعلام و عرضه هستند؛
+                      اما جدول ظرفیت‌های اختصاصی موتورسیکلت (Ah)، ابعاد دقیق قاب و چیدمان قطب هنوز
+                      در این سامانه ثبت نشده است. بنابراین مقادیر فرضی نمایش داده نمی‌شود و استعلام
+                      از طریق فرم زیر انجام می‌گیرد.
+                    </p>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('vehicle')}
+                        className="min-h-[38px] px-4 py-1.5 rounded-md bg-[#030B14] border border-[#202D3A] hover:border-[#00D2F8] text-xs font-semibold text-[#00D2F8] inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        <Bike className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>بازگشت به انتخاب سازنده و مدل موتورسیکلت</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+
+              {selectedVehicleType === 'motorcycle' &&
+                inputMode === 'manual' &&
+                hasPublishedMotoCatalog && (
+                  <motion.div
+                    key="moto-manual-published-inputs"
+                    data-testid="moto-manual-inputs"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: MOTION_DURATIONS.cardHover, ease: MOTION_EASE.precision }}
+                    className="bg-[#07111D]/80 border border-[#202D3A] rounded-xl p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[#F2F6F8]">
+                        آمپراژ باتری موتورسیکلت (Ah)
+                      </h4>
+                      {manualCapacity !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setManualCapacity(null)}
+                          className="text-xs text-[#00D2F8] hover:underline"
+                        >
+                          نمایش همه ظرفیت‌ها
+                        </button>
+                      )}
+                    </div>
+                    <CapacityEnergyScale
+                      selectedCapacity={manualCapacity ?? 'all'}
+                      capacities={getDynamicCapacities(
+                        CATALOG_PRODUCTS,
+                        selectedBrand,
+                        'motorcycle',
+                      )}
+                      onSelectCapacity={(cap) => {
+                        setManualCapacity(cap === 'all' ? null : cap);
+                        notifyStep(2);
+                      }}
+                    />
+                  </motion.div>
+                )}
             </AnimatePresence>
 
             {/* Step 4: Verified Output / Candidate Products & Honest Fitment Inquiry */}

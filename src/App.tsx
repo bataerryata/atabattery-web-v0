@@ -168,7 +168,13 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          return { ...DEFAULT_TRADE_IN_DRAFT, ...parsed };
+          const normalizedMode =
+            parsed.serviceMode === 'new-only' ? 'new-only' : 'trade-in-with-new';
+          return {
+            ...DEFAULT_TRADE_IN_DRAFT,
+            ...parsed,
+            serviceMode: normalizedMode,
+          };
         }
       }
     } catch {

@@ -26,11 +26,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
               <strong className="text-[#F2F6F8] font-semibold">
                 {OFFICIAL_CONTACT.parentCompanyFa}
               </strong>{' '}
-              (تأسیس {OFFICIAL_CONTACT.foundedYearFa}، {OFFICIAL_CONTACT.parkOriginFa}) با هویت تجاری{' '}
+              (تأسیس {OFFICIAL_CONTACT.foundedYearFa}، {OFFICIAL_CONTACT.parkOriginFa}) با هویت{' '}
               <strong className="text-[#00D2F8] font-semibold">
                 {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
               </strong>
-              ؛ عرضه‌کننده برندهای مستقل{' '}
+              ؛ فعال در زمینه تأمین و عرضه باتری خودرو و برندهای قابل عرضه{' '}
               {BRAND_REGISTRY.map((b, idx) => (
                 <React.Fragment key={b.id}>
                   {idx > 0 && ' و '}
@@ -42,7 +42,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => 
               .
             </p>
             <p className="text-[11px] text-[#8294A6]">
-              استاندارد ملی ایران (سری سواری زیما):{' '}
+              استاندارد ملی ایران (کاتالوگ رسمی):{' '}
               <span className="font-spec text-[#D4AF37] font-semibold" dir="ltr">
                 {OFFICIAL_CONTACT.isiriStandard}
               </span>

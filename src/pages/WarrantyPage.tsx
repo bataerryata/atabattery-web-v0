@@ -4,7 +4,7 @@ import { AlertCircle, Info, ShieldCheck } from 'lucide-react';
 import {
   BRAND_REGISTRY,
   OFFICIAL_CONTACT,
-  UNAVAILABLE_LABEL,
+  WARRANTY_RULES,
   getBrandNamesSummaryFa,
 } from '../data/catalog';
 import { validateIranianMobile, validateSerialCode } from '../utils/catalogLogic';
@@ -74,39 +74,39 @@ export const WarrantyPage: React.FC<WarrantyPageProps> = ({ onNavigate }) => {
         </p>
       </div>
 
-      {/* Terms Overview */}
+      {/* Terms Overview driven dynamically from WARRANTY_RULES */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="ata-card rounded-xl p-6 space-y-3 border-[#D4AF37]/40">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>اطلاعات مندرج در کاتالوگ رسمی (سری سواری زیما)</span>
+        {WARRANTY_RULES.map((rule) => (
+          <div
+            key={rule.id}
+            className={`ata-card rounded-xl p-6 space-y-3 ${
+              rule.isVerifiedInCatalog ? 'border-[#D4AF37]/40' : ''
+            }`}
+          >
+            <div
+              className={`flex items-center gap-2 text-xs font-semibold ${
+                rule.isVerifiedInCatalog ? 'text-[#D4AF37]' : 'text-[#00D2F8]'
+              }`}
+            >
+              {rule.isVerifiedInCatalog ? (
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Info className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{rule.badgeFa}</span>
+            </div>
+            <h2 className="text-lg font-bold text-[#F2F6F8]">{rule.titleFa}</h2>
+            <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">{rule.summaryFa}</p>
+            {rule.standardRef && (
+              <div className="text-[11px] text-[#8294A6]">
+                شماره استاندارد ملی:{' '}
+                <span className="font-spec text-[#F2F6F8]" dir="ltr">
+                  {rule.standardRef}
+                </span>
+              </div>
+            )}
           </div>
-          <h2 className="text-lg font-bold text-[#F2F6F8]">
-            ۱۴ ماه ضمانت تعویض (خودروهای سواری ZIMA)
-          </h2>
-          <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-            بر اساس کاتالوگ رسمی خودروهای سواری زیما، این محصولات با «۱۴ ماه ضمانت واقعی تعویض»
-            و استاندارد ملی ایران به شماره{' '}
-            <span className="font-spec text-[#F2F6F8]" dir="ltr">
-              {OFFICIAL_CONTACT.isiriStandard}
-            </span>{' '}
-            معرفی شده‌اند.
-          </p>
-        </div>
-
-        <div className="ata-card rounded-xl p-6 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#00D2F8]">
-            <Info className="h-4 w-4" aria-hidden="true" />
-            <span>باتری‌های سنگین و برندهای نیازمند استعلام ({INQUIRY_BRANDS_SUMMARY || 'ASA'})</span>
-          </div>
-          <h2 className="text-lg font-bold text-[#F2F6F8]">وضعیت ضوابط تفصیلی: {UNAVAILABLE_LABEL}</h2>
-          <p className="text-xs sm:text-sm text-[#C4C6CD] leading-relaxed">
-            مدت گارانتی باتری‌های سنگین زیما (۱۵۰ و ۲۰۰ آمپرساعت)، شرایط گارانتی برندهای فاقد
-            دیتاشیت منتشرشده ({INQUIRY_BRANDS_SUMMARY || 'ASA'}) و متن کامل آیین‌نامه شرایط ابطال
-            ضمانت در داده‌های فعلی موجود نیست و{' '}
-            <strong className="text-[#D4AF37]">{UNAVAILABLE_LABEL}</strong> است.
-          </p>
-        </div>
+        ))}
       </div>
 
       {/* Warranty Inquiry Form */}

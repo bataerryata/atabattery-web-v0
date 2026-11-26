@@ -17,6 +17,7 @@ import {
   OFFICIAL_CATALOG_PDF_URL,
   OFFICIAL_CONTACT,
   UNAVAILABLE_LABEL,
+  WARRANTY_RULES,
   getBrandById,
   getBrandCodeSummary,
   getBrandNamesSummaryFa,
@@ -117,7 +118,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="lg:col-span-6 ata-card rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#D4AF37] font-semibold">شرکت مادر و تولیدکننده</span>
+                <span className="text-[#D4AF37] font-semibold">شرکت مادر</span>
                 <span className="text-[#8294A6]">تأسیس {OFFICIAL_CONTACT.foundedYearFa}</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-[#F2F6F8] flex items-center gap-2.5">
@@ -133,7 +134,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
             <div className="pt-4 border-t border-[#202D3A] flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-[#8294A6]">
-                استاندارد ملی (سری سواری زیما):{' '}
+                استاندارد ملی ثبت‌شده در کاتالوگ:{' '}
                 <span className="font-spec text-[#D4AF37]" dir="ltr">
                   {OFFICIAL_CONTACT.isiriStandard}
                 </span>
@@ -143,7 +144,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate('about')}
                 className="font-bold text-[#00D2F8] hover:underline inline-flex items-center gap-1"
               >
-                <span>معرفی ساختار شرکتی</span>
+                <span>آشنایی با شرکت</span>
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -153,20 +154,20 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="lg:col-span-6 ata-card rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-4 border-[#00D2F8]/35">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#00D2F8] font-semibold">هویت تجاری کسب‌وکار باتری</span>
+                <span className="text-[#00D2F8] font-semibold">تأمین و عرضه باتری خودرو</span>
                 <span className="font-spec text-[#F2F6F8]" dir="ltr">
                   ATA BATTERY
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-[#F2F6F8]">
-                آتا باتری؛ ویترین فناوری، فروش و پشتیبانی ناوگان
+                آتا باتری؛ انتخاب مطمئن‌تر برای خودرو و ناوگان
               </h2>
               <p className="text-sm text-[#C4C6CD] leading-relaxed">
                 <strong className="text-[#00D2F8]">
                   {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.businessBrandEn})
                 </strong>{' '}
-                هویت اصلی و تخصصی حوزه باتری شرکت قلب صنعت جهان در بازار است که فروش، شبکه
-                نمایندگی، خدمات گارانتی و طرح خرید و تعویض باتری فرسوده برندهای{' '}
+                هویت تخصصی حوزه باتری شرکت قلب صنعت جهان است که عرضه، مشاوره انتخاب، خدمات گارانتی
+                و تحویل باتری فرسوده همزمان با خرید باتری جدید را برای برندهای قابل عرضه{' '}
                 {BRAND_REGISTRY.map((b, idx) => (
                   <React.Fragment key={b.id}>
                     {idx > 0 && ' و '}
@@ -175,7 +176,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </strong>
                   </React.Fragment>
                 ))}{' '}
-                را راهبری می‌کند.
+                پشتیبانی می‌کند.
               </p>
             </div>
             <div className="pt-4 border-t border-[#202D3A] flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -192,13 +193,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* 4. Separate Manufactured Product Brands (Brand-Independent Registry) */}
+        {/* 4. Supplied Product Brands (Brand-Independent Registry) */}
         <div
           className={`grid grid-cols-1 gap-6 ${
             BRAND_REGISTRY.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
           }`}
         >
-          {BRAND_REGISTRY.map((brand, idx) => {
+          {BRAND_REGISTRY.map((brand) => {
             const brandSkus = getBrandProducts(brand.id, CATALOG_PRODUCTS);
             const hasPublishedCatalog =
               brand.publicationStatus === 'published' && brandSkus.length > 0;
@@ -211,7 +212,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold" style={{ color: brand.accentHex }}>
-                    برند مستقل تولیدی {idx + 1}
+                    برند قابل عرضه در آتا باتری
                   </span>
                   <BrandWordmark brand={brand} size="sm" />
                 </div>
@@ -262,7 +263,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="space-y-2">
               <span className="text-xs font-semibold text-[#00D2F8]">
-                پنجره تعاملی برند و ظرفیت (Ah)
+                بررسی سریع برند و ظرفیت (Ah)
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
                 مقایسه سریع محصولات بر اساس برند و ظرفیت
@@ -286,6 +287,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               selectedCapacity={showcaseCapacity}
               capacities={showcaseCapacities}
               disabled={!isActiveBrandPublished}
+              resultCount={showcasedProducts.length}
               onSelectCapacity={(cap) => setShowcaseCapacity(cap)}
             />
           </div>
@@ -302,6 +304,22 @@ export const HomePage: React.FC<HomePageProps> = ({
               }}
               publishedBrand={defaultPublishedBrand}
             />
+          ) : showcasedProducts.length === 0 ? (
+            <div
+              data-testid="home-showcase-empty"
+              className="ata-card rounded-xl p-8 text-center space-y-3 border-[#202D3A]"
+            >
+              <p className="text-sm font-bold text-[#F2F6F8]">
+                محصولی با این ظرفیت در برند انتخاب‌شده ثبت نشده است.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowcaseCapacity('all')}
+                className="min-h-[38px] px-4 py-2 rounded-md bg-[#00D2F8] hover:bg-[#4DE2FA] text-[#001325] text-xs font-bold transition-colors"
+              >
+                نمایش همه ظرفیت‌ها
+              </button>
+            </div>
           ) : (
             <RevealGroup
               testId="home-showcase-grid"
@@ -428,32 +446,31 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00D2F8]">
                 <Cpu className="h-4 w-4" aria-hidden="true" />
-                <span>فناوری صفحات باتری (Expanded Metal Grids)</span>
+                <span>ساختار صفحات باتری (کاتالوگ زیما)</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8]">
-                صفحات اکسپند شده سرب-کلسیم؛ ثبات الکتروشیمیایی و عمر طولانی‌تر
+                صفحات اکسپند شده سرب-کلسیم؛ استارت مطمئن و دوام بیشتر
               </h2>
               <p className="text-sm text-[#C4C6CD] leading-relaxed">
-                بر خلاف صفحات ریخته‌گری سنتی، صفحات اکسپند شده از طریق فرآیند پانچ و کشش مکانیکی
-                ورق‌های سرب-کلسیم شکل می‌گیرند که به ساختاری یکنواخت با تراکم بالا و کنترل دقیق
-                هدایت الکتریکی منجر می‌گردد.
+                در باتری‌های دارای شبکه اکسپند شده سرب-کلسیم، ساختار یکپارچه و متراکم صفحات به انتقال
+                یکنواخت جریان کمک کرده و پایداری عملکرد باتری را در شرایط کاری روزانه حفظ می‌کند.
               </p>
               <ul className="space-y-3 text-sm text-[#F2F6F8]">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#00D2F8] shrink-0 mt-1" aria-hidden="true" />
-                  <span>هدایت الکتریکی یکنواخت به دلیل ساختار یکپارچه شبکه</span>
+                  <span>انتقال یکنواخت جریان در استارت‌های روزانه</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#00D2F8] shrink-0 mt-1" aria-hidden="true" />
-                  <span>افزایش استحکام مکانیکی صفحات و مقاومت در برابر خوردگی</span>
+                  <span>مقاومت مناسب صفحات در برابر خوردگی و لرزش جاده</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#00D2F8] shrink-0 mt-1" aria-hidden="true" />
-                  <span>کاهش افت ولتاژ و بهبود عملکرد استارت در دماهای پایین</span>
+                  <span>حفظ توان استارت‌زنی در هوای سرد</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#00D2F8] shrink-0 mt-1" aria-hidden="true" />
-                  <span>طول عمر بالاتر چرخه‌ای (Cycle Life) نسبت به صفحات معمولی</span>
+                  <span>کاهش نیاز به نگهداری در مدل‌های سیلد (SMF)</span>
                 </li>
               </ul>
             </div>
@@ -524,8 +541,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 شفافیت شرایط ضمانت و پشتیبانی خریداران
               </h2>
               <p className="text-sm text-[#C4C6CD] leading-relaxed">
-                در بخش گارانتی، ضوابط ثبت‌شده در کاتالوگ (از جمله ۱۴ ماه ضمانت تعویض سری سواری زیما)
-                به همراه فرم استعلام وضعیت سریال و راهنمای شفاف بخش‌های نیازمند استعلام ارائه شده است.
+                در بخش گارانتی، ضوابط ثبت‌شده در کاتالوگ (از جمله{' '}
+                {WARRANTY_RULES.find((r) => r.isVerifiedInCatalog)?.titleFa ??
+                  'ضوابط ضمانت تعویض برندهای منتشرشده'}
+                ) به همراه فرم استعلام وضعیت سریال و راهنمای شفاف بخش‌های نیازمند استعلام ارائه شده
+                است.
               </p>
             </div>
             <div className="pt-4 border-t border-[#202D3A]">
@@ -607,7 +627,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20">
         <div className="ata-card rounded-xl p-8 sm:p-12 text-center space-y-5 border-[#202D3A]">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F6F8] text-balance">
-            برای استعلام قیمت روز، موجودی یا ارزیابی باتری فرسوده آماده‌اید؟
+            برای استعلام قیمت روز، موجودی یا تحویل باتری فرسوده آماده‌اید؟
           </h2>
           <p className="text-sm text-[#C4C6CD] max-w-2xl mx-auto leading-relaxed">
             کارشناسان فروش و فنی {OFFICIAL_CONTACT.businessBrandFa} ({OFFICIAL_CONTACT.parentCompanyFa}

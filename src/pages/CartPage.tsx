@@ -454,39 +454,35 @@ export const CartPage: React.FC<CartPageProps> = ({
                     <h3 className="text-sm font-bold text-[#00D2F8]">
                       پیش‌نمایش مرور سفارش (نسخه آزمایشی فرانت‌اند)
                     </h3>
-                    <p className="text-xs text-[#C4C6CD] leading-relaxed">
-                      این پیش‌نمایش فقط در مرورگر شما تولید شده است. سفارش و پرداختی ثبت نهایی نشده و
-                      اطلاعات به سرور ارسال نگردیده است.
-                    </p>
-                    <div className="text-xs text-[#F2F6F8] space-y-1.5 pt-2 border-t border-[#202D3A]">
-                      <div>خریدار: {customerName}</div>
-                      <div className="font-spec" dir="ltr">
-                        {mobile}
-                      </div>
-                      <div>
-                        مقصد: {city} — {address}
-                      </div>
-                      <div>روش: {deliveryMethod === 'dispatch' ? 'هماهنگی ارسال' : 'تحویل حضوری'}</div>
-                      <div>
-                        طرح خرید/تعویض باتری فرسوده:{' '}
-                        <span className="text-[#D4AF37] font-semibold">
-                          {tradeIn.enabled
-                            ? `${
-                                tradeIn.serviceMode === 'sell-used-only'
-                                  ? 'فروش مستقل داغی'
-                                  : 'تعویض با باتری جدید'
-                              } (برند فرسوده: ${invoiceSummary.usedBrandSummaryFa} · رده: ${
-                                tradeIn.oldCategory === 'automotive'
-                                  ? 'سواری'
-                                  : tradeIn.oldCategory === 'heavy-duty'
-                                    ? 'سنگین'
-                                    : tradeIn.oldCategory === 'motorcycle'
-                                      ? 'موتورسیکلت'
-                                      : 'نامشخص'
-                              } · ظرفیت: ${invoiceSummary.usedCapacitySummaryFa})`
-                            : 'بدون باتری فرسوده'}
-                        </span>
-                      </div>
+                      <p className="text-xs text-[#C4C6CD] leading-relaxed">
+                        این پیش‌نمایش فقط در مرورگر شما ایجاد شده است. سفارش و پرداختی ثبت نهایی نشده و
+                        اطلاعات به سرور ارسال نگردیده است.
+                      </p>
+                      <div className="text-xs text-[#F2F6F8] space-y-1.5 pt-2 border-t border-[#202D3A]">
+                        <div>خریدار: {customerName}</div>
+                        <div className="font-spec" dir="ltr">
+                          {mobile}
+                        </div>
+                        <div>
+                          مقصد: {city} — {address}
+                        </div>
+                        <div>روش: {deliveryMethod === 'dispatch' ? 'هماهنگی ارسال' : 'تحویل حضوری'}</div>
+                        <div>
+                          تحویل باتری فرسوده:{' '}
+                          <span className="text-[#D4AF37] font-semibold">
+                            {tradeIn.enabled
+                              ? `خرید باتری جدید همراه با تحویل باتری فرسوده (برند فرسوده: ${invoiceSummary.usedBrandSummaryFa} · رده: ${
+                                  tradeIn.oldCategory === 'automotive'
+                                    ? 'سواری'
+                                    : tradeIn.oldCategory === 'heavy-duty'
+                                      ? 'سنگین'
+                                      : tradeIn.oldCategory === 'motorcycle'
+                                        ? 'موتورسیکلت'
+                                        : 'نامشخص'
+                                } · ظرفیت: ${invoiceSummary.usedCapacitySummaryFa})`
+                              : 'خرید بدون تحویل باتری فرسوده'}
+                          </span>
+                        </div>
                       <div className="pt-1 text-[#00D2F8]">
                         مبلغ قابل پرداخت: {invoiceSummary.finalPayableStatus}
                       </div>

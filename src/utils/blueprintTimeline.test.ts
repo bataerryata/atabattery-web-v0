@@ -42,3 +42,10 @@ test('computeBlueprintState respects prefers-reduced-motion with zero floating o
   assert.ok(reducedExploded.explodeFactor > 0.8);
   assert.equal(reducedExploded.floatY, 0);
 });
+
+test('computeBlueprintState defaults to grounded assembled mode without auto-explode loops', () => {
+  const assembledAt5s = computeBlueprintState(5.0, false);
+  assert.equal(assembledAt5s.solidReveal, 1);
+  assert.equal(assembledAt5s.explodeFactor, 0);
+  assert.equal(assembledAt5s.stage, 'assembled-idle');
+});
