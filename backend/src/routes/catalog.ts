@@ -49,12 +49,12 @@ function serializeProduct(product: any) {
   };
 }
 
-const publicProductWhere = {
+const publicProductWhere: any = {
   status: "ACTIVE" as const,
   balances: { some: { status: { in: ["IN_STOCK", "LOW_STOCK"] }, quantity: { not: null } } },
 };
 
-const productInclude = {
+const productInclude: any = {
   brand: { select: { id: true, name: true, slug: true } },
   prices: { where: { status: "ACTIVE" as const }, orderBy: { validFrom: "desc" as const } },
   balances: { where: { location: { isActive: true } }, select: { quantity: true, reservedQuantity: true, status: true } },
@@ -125,11 +125,10 @@ catalogRouter.get("/products/:slug", async (request, response, next) => {
       where: { ...publicProductWhere, slug: request.params.slug, brand: { status: "ACTIVE" } },
       include: {
         ...productInclude,
-        description: true,
         specs: { orderBy: { sortOrder: "asc" } },
         images: { where: { file: { isPublic: true } }, orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], include: { file: { select: { storageKey: true, isPublic: true } } } },
         warranties: { where: { isPublished: true }, orderBy: { createdAt: "desc" }, take: 1 },
-      },
+      } as any,
     });
     if (!product) {
       response.status(404).json({ success: false, error: { code: "PRODUCT_NOT_FOUND", message: "محصول موردنظر پیدا نشد." } });
@@ -178,9 +177,14 @@ catalogRouter.get("/selector/compatibility", async (request, response, next) => 
     const { modelId, year } = parsed.data;
     const matches = await prisma.productCompatibility.findMany({
       where: { vehicleModelId: modelId, ...(year ? { AND: [{ OR: [{ yearFrom: null }, { yearFrom: { lte: year } }] }, { OR: [{ yearTo: null }, { yearTo: { gte: year } }] }] } : {}) },
-      include: { product: { where: { ...publicProductWhere, brand: { status: "ACTIVE" } }, include: productInclude } },
+      include: { product: { include: productInclude } },
+    } as any);
+    const products = matches.flatMap((match: any) => {
+      const product = match.product;
+      if (!product || product.status !== "ACTIVE" || product.brand.status !== "ACTIVE") return [];
+      const availability = publicAvailability(product.balances);
+      return availability.available > 0 ? [serializeProduct(product)] : [];
     });
-    const products = matches.flatMap((match) => match.product ? [serializeProduct(match.product)] : []);
     response.json({ success: true, data: products, meta: { total: products.length } });
   } catch (error) { next(error); }
 });
