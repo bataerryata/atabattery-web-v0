@@ -43,3 +43,18 @@ jobs:
         env:
           DATABASE_URL: postgresql://schema_check:unused@localhost:5432/schema_check?schema=public
         run: npm run db:validate
+
+      - name: Generate initial migration SQL preview
+        env:
+          DATABASE_URL: postgresql://schema_check:unused@localhost:5432/schema_check?schema=public
+        run: |
+          mkdir -p /tmp/ata-migration-preview
+          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/ata-migration-preview/001_init.sql
+          test -s /tmp/ata-migration-preview/001_init.sql
+      - name: Upload initial migration SQL preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ata-initial-migration-preview
+          path: /tmp/ata-migration-preview/001_init.sql
+          if-no-files-found: error
+          retention-days: 7
