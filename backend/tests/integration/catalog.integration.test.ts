@@ -79,7 +79,7 @@ before({ timeout: 30000 }, async () => {
   });
 });
 
-after(async () => {
+after({ timeout: 30000 }, async () => {
   try {
     await prisma.productCompatibility.deleteMany({ where: { vehicleModelId: modelId } });
     await prisma.vehicleModel.deleteMany({ where: { makeId } });
@@ -96,7 +96,7 @@ after(async () => {
     }
     await prisma.$disconnect();
   }
-}, { timeout: 30000 });
+});
 
 test("readiness reports PostgreSQL connectivity", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/ready`);
