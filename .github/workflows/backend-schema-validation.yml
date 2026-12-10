@@ -4,13 +4,17 @@ on:
   push:
     branches:
       - feature/backend-foundation
+      - feature/backend-database-readiness
     paths:
       - "backend/prisma/**"
+      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
   pull_request:
     paths:
       - "backend/prisma/**"
+      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
