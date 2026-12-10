@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/backend-foundation
+      - feature/backend-database-readiness
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -11,6 +12,7 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,14 +30,55 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
       - name: Typecheck
         run: npm run typecheck
       - name: Build
         run: npm run build
+
+  catalog-integration:
+    name: PostgreSQL catalog API integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ata
+          POSTGRES_PASSWORD: ata_test_password
+          POSTGRES_DB: ata_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ata -d ata_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://ata:ata_test_password@localhost:5432/ata_test?schema=public
+      NODE_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Apply migrations to disposable PostgreSQL
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+      - name: Run catalog API integration tests
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 120s npm run test:integration

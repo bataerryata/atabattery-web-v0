@@ -4,16 +4,20 @@ on:
   push:
     branches:
       - feature/backend-foundation
+      - feature/backend-database-readiness
     paths:
       - "backend/prisma/**"
+      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
   pull_request:
     paths:
       - "backend/prisma/**"
+      - "backend/package.json"
       - ".github/workflows/backend-schema-validation.yml"
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: backend-schema-validation-${{ github.ref }}
@@ -21,16 +25,30 @@ concurrency:
 
 jobs:
   prisma-validate:
-    name: Validate Prisma schema
+    name: Validate Prisma schema and initial migration
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: schema_check
+          POSTGRES_PASSWORD: schema_check
+          POSTGRES_DB: schema_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schema_check -d schema_check"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install dependencies
@@ -39,3 +57,105 @@ jobs:
         env:
           DATABASE_URL: postgresql://schema_check:unused@localhost:5432/schema_check?schema=public
         run: npm run db:validate
+
+      - name: Generate initial migration SQL preview
+        env:
+          DATABASE_URL: postgresql://schema_check:unused@localhost:5432/schema_check?schema=public
+        run: |
+          mkdir -p /tmp/ata-migration-preview
+          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/ata-migration-preview/001_init.sql
+          test -s /tmp/ata-migration-preview/001_init.sql
+      - name: Upload initial migration SQL preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ata-initial-migration-preview
+          path: /tmp/ata-migration-preview/001_init.sql
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Add PostgreSQL integrity constraints and commit initial migration
+        env:
+          GH_BRANCH: ${{ github.ref_name }}
+        run: |
+          cat >> /tmp/ata-migration-preview/001_init.sql <<'SQL'
+
+          -- ATA Battery integrity constraints (not expressible in Prisma schema).
+          CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+          ALTER TABLE "inventory_balances"
+            ADD CONSTRAINT "inventory_balances_quantity_nonnegative_check"
+              CHECK ("quantity" IS NULL OR "quantity" >= 0),
+            ADD CONSTRAINT "inventory_balances_reserved_nonnegative_check"
+              CHECK ("reserved_quantity" >= 0),
+            ADD CONSTRAINT "inventory_balances_reserved_within_quantity_check"
+              CHECK (
+                ("quantity" IS NULL AND "reserved_quantity" = 0)
+                OR ("quantity" IS NOT NULL AND "reserved_quantity" <= "quantity")
+              );
+
+          ALTER TABLE "carts"
+            ADD CONSTRAINT "carts_exactly_one_owner_check"
+              CHECK (("user_id" IS NOT NULL) <> ("guest_cart_session_id" IS NOT NULL));
+
+          ALTER TABLE "orders"
+            ADD CONSTRAINT "orders_exactly_one_owner_check"
+              CHECK (("user_id" IS NOT NULL) <> ("guest_customer_id" IS NOT NULL)),
+            ADD CONSTRAINT "orders_amounts_nonnegative_check"
+              CHECK ("subtotal_amount" >= 0 AND "discount_amount" >= 0 AND "total_amount" >= 0);
+
+          ALTER TABLE "cart_items"
+            ADD CONSTRAINT "cart_items_quantity_positive_check" CHECK ("quantity" > 0);
+          ALTER TABLE "order_items"
+            ADD CONSTRAINT "order_items_quantity_positive_check" CHECK ("quantity" > 0);
+          ALTER TABLE "quote_request_items"
+            ADD CONSTRAINT "quote_request_items_quantity_positive_check" CHECK ("quantity" > 0);
+          ALTER TABLE "inventory_reservations"
+            ADD CONSTRAINT "inventory_reservations_quantity_positive_check" CHECK ("quantity" > 0);
+
+          ALTER TABLE "product_prices"
+            ADD CONSTRAINT "product_prices_amount_nonnegative_check" CHECK ("amount" >= 0),
+            ADD CONSTRAINT "product_prices_valid_range_check"
+              CHECK ("valid_until" IS NULL OR "valid_until" > "valid_from"),
+            ADD CONSTRAINT "product_prices_no_active_overlap"
+              EXCLUDE USING gist (
+                "product_id" WITH =,
+                (tstzrange("valid_from", COALESCE("valid_until", 'infinity'::timestamptz), '[)')) WITH &&
+              ) WHERE ("status" = 'ACTIVE');
+
+          ALTER TABLE "product_sourcings"
+            ADD CONSTRAINT "product_sourcings_valid_range_check"
+              CHECK ("valid_from" IS NULL OR "valid_until" IS NULL OR "valid_until" > "valid_from");
+          CREATE UNIQUE INDEX "product_sourcings_one_active_preferred_per_product_key"
+            ON "product_sourcings" ("product_id")
+            WHERE ("is_preferred" = TRUE AND "status" = 'ACTIVE');
+
+          ALTER TABLE "payment_attempts"
+            ADD CONSTRAINT "payment_attempts_amount_nonnegative_check" CHECK ("amount" >= 0);
+          ALTER TABLE "payment_transactions"
+            ADD CONSTRAINT "payment_transactions_amount_nonnegative_check" CHECK ("amount" >= 0);
+          ALTER TABLE "order_deliveries"
+            ADD CONSTRAINT "order_deliveries_quoted_fee_nonnegative_check"
+              CHECK ("quoted_fee" IS NULL OR "quoted_fee" >= 0);
+          ALTER TABLE "order_delivery_events"
+            ADD CONSTRAINT "order_delivery_events_quoted_fee_nonnegative_check"
+              CHECK ("quoted_fee" IS NULL OR "quoted_fee" >= 0);
+          ALTER TABLE "product_data_evidence"
+            ADD CONSTRAINT "product_data_evidence_verification_status_check"
+              CHECK ("verification_status" IN ('UNREVIEWED', 'VERIFIED', 'REJECTED', 'EXPIRED'));
+          ALTER TABLE "warranty_review_requests"
+            ADD CONSTRAINT "warranty_review_requests_status_check"
+              CHECK ("status" IN ('NEW', 'IN_REVIEW', 'NEEDS_INFORMATION', 'ACCEPTED_FOR_CLAIM', 'REJECTED'));
+
+          SQL
+
+          mkdir -p prisma/migrations/20261210120000_init
+          cp /tmp/ata-migration-preview/001_init.sql prisma/migrations/20261210120000_init/migration.sql
+          printf 'provider = "postgresql"\n' > prisma/migrations/migration_lock.toml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DATABASE_URL="postgresql://schema_check:schema_check@localhost:5432/schema_check?schema=public" npx prisma migrate deploy
+          git add prisma/migrations
+          if ! git diff --cached --quiet; then
+            git commit -m "feat(db): add initial PostgreSQL migration"
+            git push origin "HEAD:${GH_BRANCH}"
+          fi
