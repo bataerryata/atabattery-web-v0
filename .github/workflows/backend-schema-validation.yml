@@ -25,8 +25,22 @@ concurrency:
 
 jobs:
   prisma-validate:
-    name: Validate Prisma schema
+    name: Validate Prisma schema and initial migration
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: schema_check
+          POSTGRES_PASSWORD: schema_check
+          POSTGRES_DB: schema_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schema_check -d schema_check"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -139,6 +153,9 @@ jobs:
           printf 'provider = "postgresql"\n' > prisma/migrations/migration_lock.toml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DATABASE_URL="postgresql://schema_check:schema_check@localhost:5432/schema_check?schema=public" npx prisma migrate deploy
           git add prisma/migrations
-          git commit -m "feat(db): add initial PostgreSQL migration"
-          git push origin "HEAD:${GH_BRANCH}"
+          if ! git diff --cached --quiet; then
+            git commit -m "feat(db): add initial PostgreSQL migration"
+            git push origin "HEAD:${GH_BRANCH}"
+          fi
