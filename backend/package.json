@@ -16,7 +16,8 @@
     "db:generate": "prisma generate --schema prisma/schema.prisma",
     "pretypecheck": "npm run db:generate",
     "prebuild": "npm run db:generate",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:integration": "tsx --test tests/integration/*.integration.test.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",
