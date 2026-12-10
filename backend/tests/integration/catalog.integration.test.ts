@@ -1,4 +1,4 @@
-import test, { before, after } from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { app } from "../../src/app.js";
@@ -77,7 +77,7 @@ const setupPromise = (async () => {
   await prisma.productCompatibility.create({
     data: { productId: available.id, vehicleModelId: modelId },
   });
-});})();
+})();
 
 after({ timeout: 30000 }, async () => {
   try {
