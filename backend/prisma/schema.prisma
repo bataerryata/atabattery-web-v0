@@ -189,6 +189,202 @@ enum SystemSettingType {
   JSON
 }
 
+
+model Supplier {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String            @unique
+  code        String?           @unique
+  status      RecordStatus      @default(ACTIVE)
+  contactName String?           @map("contact_name")
+  phone       String?
+  email       String?
+  notes       String?
+  sourcing    ProductSourcing[]
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([status, name])
+  @@map("suppliers")
+}
+
+model Manufacturer {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String            @unique
+  status      RecordStatus      @default(ACTIVE)
+  notes       String?
+  sourcing    ProductSourcing[]
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([status, name])
+  @@map("manufacturers")
+}
+
+model ProductSourcing {
+  id                  String        @id @default(uuid()) @db.Uuid
+  productId           String        @map("product_id") @db.Uuid
+  supplierId          String        @map("supplier_id") @db.Uuid
+  manufacturerId      String?       @map("manufacturer_id") @db.Uuid
+  supplierProductCode String?       @map("supplier_product_code")
+  priority            Int           @default(100)
+  status              RecordStatus  @default(ACTIVE)
+  validFrom           DateTime?     @map("valid_from") @db.Timestamptz(6)
+  validUntil          DateTime?     @map("valid_until") @db.Timestamptz(6)
+  isPreferred         Boolean       @default(false) @map("is_preferred")
+  notes               String?
+  product             Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  supplier            Supplier      @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  manufacturer        Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([productId, status, priority])
+  @@index([supplierId, status])
+  @@index([manufacturerId])
+  @@map("product_sourcings")
+}
+
+model ProductDataEvidence {
+  id                  String        @id @default(uuid()) @db.Uuid
+  productId           String        @map("product_id") @db.Uuid
+  fieldKey            String        @map("field_key")
+  sourceType          String        @map("source_type")
+  sourceTitle         String        @map("source_title")
+  sourceReference     String?       @map("source_reference")
+  sourceUrl           String?       @map("source_url")
+  uploadedFileId      String?       @map("uploaded_file_id") @db.Uuid
+  verificationStatus  String        @default("UNREVIEWED") @map("verification_status")
+  verifiedById        String?       @map("verified_by_id") @db.Uuid
+  verifiedAt          DateTime?     @map("verified_at") @db.Timestamptz(6)
+  validFrom           DateTime?     @map("valid_from") @db.Timestamptz(6)
+  validUntil          DateTime?     @map("valid_until") @db.Timestamptz(6)
+  note                String?
+  product             Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  uploadedFile        UploadedFile? @relation(fields: [uploadedFileId], references: [id], onDelete: SetNull)
+  verifiedBy          User?         @relation("EvidenceVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([productId, fieldKey, verificationStatus])
+  @@index([verificationStatus, validUntil])
+  @@map("product_data_evidence")
+}
+
+model GuestCartSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  tokenHash       String    @unique @map("token_hash")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastActivityAt  DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  carts           Cart[]
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([expiresAt, revokedAt])
+  @@map("guest_cart_sessions")
+}
+
+model GuestCustomer {
+  id        String   @id @default(uuid()) @db.Uuid
+  fullName  String   @map("full_name")
+  phone     String
+  email     String?
+  orders    Order[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([phone, createdAt])
+  @@map("guest_customers")
+}
+
+model OrderTrackingCredential {
+  id               String    @id @default(uuid()) @db.Uuid
+  orderId          String    @unique @map("order_id") @db.Uuid
+  trackingCodeHash String    @unique @map("tracking_code_hash")
+  expiresAt        DateTime? @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@map("order_tracking_credentials")
+}
+
+model OrderAccessChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  orderId     String    @map("order_id") @db.Uuid
+  phone       String
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(6)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5) @map("max_attempts")
+  resendAfter DateTime  @map("resend_after") @db.Timestamptz(6)
+  requestIp   String?   @map("request_ip")
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([orderId, expiresAt])
+  @@index([phone, expiresAt])
+  @@map("order_access_challenges")
+}
+
+model OrderAccessSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  orderId   String    @map("order_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([orderId, expiresAt])
+  @@map("order_access_sessions")
+}
+
+model OrderDelivery {
+  id                 String   @id @default(uuid()) @db.Uuid
+  orderId            String   @unique @map("order_id") @db.Uuid
+  methodCode         String?  @map("method_code")
+  status             String   @default("PENDING_COORDINATION")
+  quotedFee           BigInt?  @map("quoted_fee")
+  customerAcceptedAt DateTime? @map("customer_accepted_at") @db.Timestamptz(6)
+  notes              String?
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events             OrderDeliveryEvent[]
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([status, createdAt])
+  @@map("order_deliveries")
+}
+
+model OrderDeliveryEvent {
+  id         String        @id @default(uuid()) @db.Uuid
+  deliveryId String        @map("delivery_id") @db.Uuid
+  status     String
+  note       String?
+  quotedFee  BigInt?       @map("quoted_fee")
+  actorId    String?       @map("actor_id") @db.Uuid
+  delivery   OrderDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([deliveryId, createdAt])
+  @@map("order_delivery_events")
+}
+
+model WarrantyReviewRequest {
+  id                  String   @id @default(uuid()) @db.Uuid
+  referenceCode       String   @unique @map("reference_code")
+  customerName        String   @map("customer_name")
+  customerPhone       String   @map("customer_phone")
+  batteryBrand        String?  @map("battery_brand")
+  batteryModel        String?  @map("battery_model")
+  serialNumber        String?  @map("serial_number")
+  purchaseDate        DateTime? @map("purchase_date") @db.Date
+  orderOrInvoiceCode  String?  @map("order_or_invoice_code")
+  description         String
+  status              String   @default("NEW")
+  assignedToId        String?  @map("assigned_to_id") @db.Uuid
+  assignedTo          User?    @relation("WarrantyReviewAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([status, createdAt])
+  @@index([customerPhone, createdAt])
+  @@index([assignedToId, status])
+  @@map("warranty_review_requests")
+}
+
 model Brand {
   id          String       @id @default(uuid()) @db.Uuid
   name        String
@@ -248,6 +444,8 @@ model Product {
   brand            Brand               @relation(fields: [brandId], references: [id], onDelete: Restrict)
   category         Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   specs            ProductSpec[]
+  sourcing         ProductSourcing[]
+  dataEvidence     ProductDataEvidence[]
   images           ProductImage[]
   compatibilities  ProductCompatibility[]
   prices           ProductPrice[]
@@ -396,7 +594,7 @@ model InventoryBalance {
   id             String           @id @default(uuid()) @db.Uuid
   productId      String           @map("product_id") @db.Uuid
   locationId     String           @map("location_id") @db.Uuid
-  quantity       Int              @default(0)
+  quantity       Int?             @default(0)
   reservedQuantity Int            @default(0) @map("reserved_quantity")
   status         InventoryStatus  @default(UNKNOWN)
   product        Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -486,6 +684,8 @@ model User {
   auditEvents           AuditLog[]              @relation("AuditActor")
   adminNotes            AdminNote[]
   warrantyRegistrations WarrantyRegistration[]
+  verifiedProductEvidence ProductDataEvidence[] @relation("EvidenceVerifiedBy")
+  assignedWarrantyReviews WarrantyReviewRequest[] @relation("WarrantyReviewAssignedTo")
   createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -594,14 +794,17 @@ model RolePermission {
 }
 
 model Cart {
-  id        String     @id @default(uuid()) @db.Uuid
-  userId    String     @map("user_id") @db.Uuid
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items     CartItem[]
+  id                 String            @id @default(uuid()) @db.Uuid
+  userId             String?           @map("user_id") @db.Uuid
+  guestCartSessionId String?           @map("guest_cart_session_id") @db.Uuid
+  user               User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestCartSession   GuestCartSession? @relation(fields: [guestCartSessionId], references: [id], onDelete: Cascade)
+  items              CartItem[]
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId, updatedAt])
+  @@index([guestCartSessionId, updatedAt])
   @@map("carts")
 }
 
@@ -622,7 +825,9 @@ model CartItem {
 model Order {
   id             String                 @id @default(uuid()) @db.Uuid
   orderNumber    String                 @unique @map("order_number")
-  userId         String                 @map("user_id") @db.Uuid
+  userId         String?                @map("user_id") @db.Uuid
+  guestCustomerId String?               @map("guest_customer_id") @db.Uuid
+  idempotencyKey String?                @unique @map("idempotency_key")
   type           OrderType              @default(DIRECT)
   status         OrderStatus            @default(PENDING_REVIEW)
   subtotalAmount BigInt                 @map("subtotal_amount")
@@ -631,7 +836,12 @@ model Order {
   totalAmount    BigInt                 @map("total_amount")
   currency       PriceCurrency          @default(IRR)
   customerNote   String?                @map("customer_note")
-  user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user           User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  guestCustomer  GuestCustomer?         @relation(fields: [guestCustomerId], references: [id], onDelete: Restrict)
+  trackingCredential OrderTrackingCredential?
+  accessChallenges OrderAccessChallenge[]
+  accessSessions OrderAccessSession[]
+  delivery       OrderDelivery?
   items          OrderItem[]
   addresses      OrderAddress[]
   statusHistory  OrderStatusHistory[]
@@ -642,6 +852,7 @@ model Order {
   updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId, createdAt])
+  @@index([guestCustomerId, createdAt])
   @@index([status, createdAt])
   @@map("orders")
 }
@@ -718,7 +929,7 @@ model QuoteRequestItem {
 
 model TradeInRequest {
   id              String        @id @default(uuid()) @db.Uuid
-  orderId         String?       @unique @map("order_id") @db.Uuid
+  orderId         String        @unique @map("order_id") @db.Uuid
   customerName    String        @map("customer_name")
   customerPhone   String        @map("customer_phone")
   vehicleMake     String?       @map("vehicle_make")
@@ -729,7 +940,7 @@ model TradeInRequest {
   conditionNotes  String?       @map("condition_notes")
   offeredAmount   BigInt?       @map("offered_amount")
   status          TradeInStatus @default(NEW)
-  order           Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -924,6 +1135,7 @@ model UploadedFile {
   uploadedById   String?      @map("uploaded_by_id") @db.Uuid
   isPublic       Boolean      @default(false) @map("is_public")
   brandLogos     Brand[]      @relation("BrandLogo")
+  productEvidence ProductDataEvidence[]
   productImages  ProductImage[]
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
 
