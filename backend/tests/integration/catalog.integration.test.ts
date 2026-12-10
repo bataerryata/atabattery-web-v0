@@ -17,7 +17,7 @@ let unknownPriceProductSlug = "";
 let makeId = "";
 let modelId = "";
 
-before(async () => {
+before({ timeout: 30000 }, async () => {
   server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address() as AddressInfo;
@@ -80,25 +80,32 @@ before(async () => {
 });
 
 after(async () => {
-  await prisma.productCompatibility.deleteMany({ where: { vehicleModelId: modelId } });
-  await prisma.vehicleModel.deleteMany({ where: { makeId } });
-  if (makeId) await prisma.vehicleMake.deleteMany({ where: { id: makeId } });
-  await prisma.product.deleteMany({ where: { slug: { in: [availableProductSlug, reservedProductSlug, unknownPriceProductSlug] } } });
-  if (locationId) await prisma.inventoryLocation.deleteMany({ where: { id: locationId } });
-  if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
-  if (brandId) await prisma.brand.deleteMany({ where: { id: brandId } });
-  if (server) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  await prisma.$disconnect();
-});
+  try {
+    await prisma.productCompatibility.deleteMany({ where: { vehicleModelId: modelId } });
+    await prisma.vehicleModel.deleteMany({ where: { makeId } });
+    if (makeId) await prisma.vehicleMake.deleteMany({ where: { id: makeId } });
+    await prisma.product.deleteMany({ where: { slug: { in: [availableProductSlug, reservedProductSlug, unknownPriceProductSlug] } } });
+    if (locationId) await prisma.inventoryLocation.deleteMany({ where: { id: locationId } });
+    if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
+    if (brandId) await prisma.brand.deleteMany({ where: { id: brandId } });
+  } finally {
+    // Undici keep-alive sockets can otherwise keep the test process alive.
+    if (server) {
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    }
+    await prisma.$disconnect();
+  }
+}, { timeout: 30000 });
 
-test("readiness reports PostgreSQL connectivity", async () => {
+test("readiness reports PostgreSQL connectivity", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/ready`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: { dependencies: { database: string } } };
   assert.equal(body.data.dependencies.database, "connected");
 });
 
-test("catalog excludes fully reserved stock and preserves unknown prices as inquiry", async () => {
+test("catalog excludes fully reserved stock and preserves unknown prices as inquiry", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/catalog/products?pageSize=100`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ slug: string; price: { amount: number | null; state: string }; inventory: { available: number } }> };
@@ -112,7 +119,7 @@ test("catalog excludes fully reserved stock and preserves unknown prices as inqu
   assert.equal(inquiry?.inventory.available, 4);
 });
 
-test("price sorting applies before pagination across the complete result set", async () => {
+test("price sorting applies before pagination across the complete result set", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/catalog/products?sort=price_asc&page=1&pageSize=1`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ slug: string }> };
@@ -120,14 +127,14 @@ test("price sorting applies before pagination across the complete result set", a
   assert.equal(body.data[0]?.slug, availableProductSlug);
 });
 
-test("vehicle selector only returns makes backed by public compatible stock", async () => {
+test("vehicle selector only returns makes backed by public compatible stock", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/catalog/selector/makes`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ id: string }> };
   assert.ok(body.data.some((make) => make.id === makeId));
 });
 
-test("invalid catalog filters return a structured 400 response", async () => {
+test("invalid catalog filters return a structured 400 response", { timeout: 20000 }, async () => {
   const response = await fetch(`${baseUrl}/catalog/products?page=0`);
   assert.equal(response.status, 400);
   const body = await response.json() as { error: { code: string } };
