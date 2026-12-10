@@ -1,11 +1,12 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import type { AddressInfo } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 import { app } from "../../src/app.js";
 import { prisma } from "../../src/lib/prisma.js";
 
 let baseUrl = "";
 let server: ReturnType<typeof app.listen>;
+const serverSockets = new Set<Socket>();
 
 const suffix = Date.now().toString();
 let brandId = "";
@@ -19,6 +20,10 @@ let modelId = "";
 
 const setupPromise = (async () => {
   server = app.listen(0);
+  server.on("connection", (socket) => {
+    serverSockets.add(socket);
+    socket.once("close", () => serverSockets.delete(socket));
+  });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address() as AddressInfo;
   baseUrl = `http://127.0.0.1:${address.port}/api/v1`;
@@ -96,6 +101,7 @@ after({ timeout: 30000 }, async () => {
       const closed = new Promise<void>((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve());
       });
+      for (const socket of serverSockets) socket.destroy();
       server.closeAllConnections();
       server.closeIdleConnections();
       await closed;
