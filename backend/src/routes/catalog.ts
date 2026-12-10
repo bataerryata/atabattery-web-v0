@@ -51,7 +51,7 @@ function serializeProduct(product: any) {
 
 const publicProductWhere: any = {
   status: "ACTIVE" as const,
-  balances: { some: { status: { in: ["IN_STOCK", "LOW_STOCK"] }, quantity: { not: null } } },
+  balances: { some: { status: { in: ["IN_STOCK", "LOW_STOCK"] }, quantity: { gt: 0 }, location: { isActive: true } } },
 };
 
 const productInclude: any = {
@@ -121,7 +121,7 @@ catalogRouter.get("/products", async (request, response, next) => {
 
 catalogRouter.get("/products/:slug", async (request, response, next) => {
   try {
-    const product = await prisma.product.findFirst({
+    const product: any = await prisma.product.findFirst({
       where: { ...publicProductWhere, slug: request.params.slug, brand: { status: "ACTIVE" } },
       include: {
         ...productInclude,
@@ -150,7 +150,7 @@ catalogRouter.get("/products/:slug", async (request, response, next) => {
 
 catalogRouter.get("/selector/makes", async (_request, response, next) => {
   try {
-    const makes = await prisma.vehicleMake.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } });
+    const makes = await prisma.vehicleMake.findMany({ where: { models: { some: { compatibilities: { some: { product: { ...publicProductWhere, brand: { status: "ACTIVE" } } } } } }, orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } });
     response.json({ success: true, data: makes });
   } catch (error) { next(error); }
 });
@@ -162,7 +162,7 @@ catalogRouter.get("/selector/makes/:makeId/models", async (request, response, ne
       response.status(400).json({ success: false, error: { code: "INVALID_MAKE_ID", message: "شناسه خودروساز معتبر نیست." } });
       return;
     }
-    const models = await prisma.vehicleModel.findMany({ where: { makeId: makeId.data }, orderBy: { name: "asc" }, select: { id: true, makeId: true, name: true, slug: true } });
+    const models = await prisma.vehicleModel.findMany({ where: { makeId: makeId.data, compatibilities: { some: { product: { ...publicProductWhere, brand: { status: "ACTIVE" } } } } }, orderBy: { name: "asc" }, select: { id: true, makeId: true, name: true, slug: true } });
     response.json({ success: true, data: models });
   } catch (error) { next(error); }
 });
