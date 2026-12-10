@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { prisma } from "./lib/prisma.js";
+import { catalogRouter } from "./routes/catalog.js";
 
 const app = express();
 
@@ -57,6 +58,8 @@ app.get(`${apiPrefix}/ready`, async (_request, response) => {
     });
   }
 });
+
+app.use(`${apiPrefix}/catalog`, catalogRouter);
 
 app.use((_request, response) => {
   response.status(404).json({
