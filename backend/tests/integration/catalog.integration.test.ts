@@ -90,10 +90,15 @@ after({ timeout: 30000 }, async () => {
     if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } });
     if (brandId) await prisma.brand.deleteMany({ where: { id: brandId } });
   } finally {
-    // Undici keep-alive sockets can otherwise keep the test process alive.
+    // Close the listener first, then terminate active/idle keep-alive sockets.
+    // Node's HTTP server docs recommend this order to avoid a close race.
     if (server) {
+      const closed = new Promise<void>((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve());
+      });
       server.closeAllConnections();
-      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      server.closeIdleConnections();
+      await closed;
     }
     await prisma.$disconnect();
   }
