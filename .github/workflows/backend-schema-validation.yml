@@ -1,0 +1,41 @@
+name: Backend schema validation
+
+on:
+  push:
+    branches:
+      - feature/backend-foundation
+    paths:
+      - "backend/prisma/**"
+      - ".github/workflows/backend-schema-validation.yml"
+  pull_request:
+    paths:
+      - "backend/prisma/**"
+      - ".github/workflows/backend-schema-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-schema-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prisma-validate:
+    name: Validate Prisma schema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://schema_check:unused@localhost:5432/schema_check?schema=public
+        run: npm run db:validate
