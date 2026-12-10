@@ -140,8 +140,8 @@ catalogRouter.get("/products/:slug", async (request, response, next) => {
       data: {
         ...summary,
         description: product.description,
-        specifications: product.specs.map((spec) => ({ label: spec.label, value: spec.value, unit: spec.unit })),
-        images: product.images.map((image) => ({ url: image.file.storageKey, alt: image.altText })),
+        specifications: product.specs.map((spec: any) => ({ label: spec.label, value: spec.value, unit: spec.unit })),
+        images: product.images.map((image: any) => ({ url: image.file.storageKey, alt: image.altText })),
         warranty: product.warranties[0] ? { durationMonths: product.warranties[0].durationMonths, terms: product.warranties[0].terms } : null,
       },
     });
