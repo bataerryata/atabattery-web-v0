@@ -150,7 +150,19 @@ catalogRouter.get("/products/:slug", async (request, response, next) => {
 
 catalogRouter.get("/selector/makes", async (_request, response, next) => {
   try {
-    const makes = await prisma.vehicleMake.findMany({ where: { models: { some: { compatibilities: { some: { product: { ...publicProductWhere, brand: { status: "ACTIVE" } } } } } }, orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } });
+    const makes = await prisma.vehicleMake.findMany({
+      where: {
+        models: {
+          some: {
+            compatibilities: {
+              some: { product: { ...publicProductWhere, brand: { status: "ACTIVE" } } },
+            },
+          },
+        },
+      },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true },
+    });
     response.json({ success: true, data: makes });
   } catch (error) { next(error); }
 });
