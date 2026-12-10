@@ -17,7 +17,7 @@ let unknownPriceProductSlug = "";
 let makeId = "";
 let modelId = "";
 
-before({ timeout: 30000 }, async () => {
+const setupPromise = (async () => {
   server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address() as AddressInfo;
@@ -77,10 +77,11 @@ before({ timeout: 30000 }, async () => {
   await prisma.productCompatibility.create({
     data: { productId: available.id, vehicleModelId: modelId },
   });
-});
+});})();
 
 after({ timeout: 30000 }, async () => {
   try {
+    await setupPromise;
     await prisma.productCompatibility.deleteMany({ where: { vehicleModelId: modelId } });
     await prisma.vehicleModel.deleteMany({ where: { makeId } });
     if (makeId) await prisma.vehicleMake.deleteMany({ where: { id: makeId } });
@@ -99,6 +100,8 @@ after({ timeout: 30000 }, async () => {
 });
 
 test("readiness reports PostgreSQL connectivity", { timeout: 20000 }, async () => {
+  await setupPromise;
+  assert.ok(baseUrl, "Integration server base URL must be initialized");
   const response = await fetch(`${baseUrl}/ready`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: { dependencies: { database: string } } };
@@ -106,6 +109,7 @@ test("readiness reports PostgreSQL connectivity", { timeout: 20000 }, async () =
 });
 
 test("catalog excludes fully reserved stock and preserves unknown prices as inquiry", { timeout: 20000 }, async () => {
+  await setupPromise;
   const response = await fetch(`${baseUrl}/catalog/products?pageSize=100`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ slug: string; price: { amount: number | null; state: string }; inventory: { available: number } }> };
@@ -120,6 +124,7 @@ test("catalog excludes fully reserved stock and preserves unknown prices as inqu
 });
 
 test("price sorting applies before pagination across the complete result set", { timeout: 20000 }, async () => {
+  await setupPromise;
   const response = await fetch(`${baseUrl}/catalog/products?sort=price_asc&page=1&pageSize=1`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ slug: string }> };
@@ -128,6 +133,7 @@ test("price sorting applies before pagination across the complete result set", {
 });
 
 test("vehicle selector only returns makes backed by public compatible stock", { timeout: 20000 }, async () => {
+  await setupPromise;
   const response = await fetch(`${baseUrl}/catalog/selector/makes`);
   assert.equal(response.status, 200);
   const body = await response.json() as { data: Array<{ id: string }> };
@@ -135,6 +141,7 @@ test("vehicle selector only returns makes backed by public compatible stock", { 
 });
 
 test("invalid catalog filters return a structured 400 response", { timeout: 20000 }, async () => {
+  await setupPromise;
   const response = await fetch(`${baseUrl}/catalog/products?page=0`);
   assert.equal(response.status, 400);
   const body = await response.json() as { error: { code: string } };
