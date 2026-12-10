@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { publicAvailability, sortProductsByPrice } from "../lib/catalog.js";
 
 export const catalogRouter = Router();
 
@@ -18,15 +19,6 @@ const querySchema = z.object({
 });
 
 const now = () => new Date();
-
-function publicAvailability(balances: Array<{ quantity: number | null; reservedQuantity: number; status: string }>) {
-  const known = balances.filter((b) => b.quantity !== null);
-  const available = known.reduce((sum, b) => sum + Math.max(0, (b.quantity ?? 0) - b.reservedQuantity), 0);
-  const states = known.map((b) => b.status);
-  if (available <= 0) return { available: 0, state: "OUT_OF_STOCK" as const };
-  if (states.includes("LOW_STOCK")) return { available, state: "LOW_STOCK" as const };
-  return { available, state: "IN_STOCK" as const };
-}
 
 function serializeProduct(product: any) {
   const current = now();
@@ -51,7 +43,7 @@ function serializeProduct(product: any) {
 
 const publicProductWhere: any = {
   status: "ACTIVE" as const,
-  balances: { some: { status: { in: ["IN_STOCK", "LOW_STOCK"] }, quantity: { gt: 0 }, location: { isActive: true } } },
+  balances: { some: { status: { in: ["IN_STOCK", "LOW_STOCK"] }, quantity: { gt: prisma.inventoryBalance.fields.reservedQuantity }, location: { isActive: true } } },
 };
 
 const productInclude: any = {
@@ -103,17 +95,20 @@ catalogRouter.get("/products", async (request, response, next) => {
       : q.sort === "capacity_asc" ? { capacityAh: "asc" }
       : q.sort === "capacity_desc" ? { capacityAh: "desc" }
       : { createdAt: "desc" };
+    const isPriceSort = q.sort === "price_asc" || q.sort === "price_desc";
     const [products, total] = await prisma.$transaction([
-      prisma.product.findMany({ where, include: productInclude, orderBy, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+      prisma.product.findMany({
+        where,
+        include: productInclude,
+        orderBy,
+        ...(isPriceSort ? {} : { skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+      }),
       prisma.product.count({ where }),
     ]);
     let rows = products.map(serializeProduct);
-    if (q.sort === "price_asc" || q.sort === "price_desc") {
-      rows = rows.sort((a, b) => {
-        if (a.price.amount === null) return 1;
-        if (b.price.amount === null) return -1;
-        return q.sort === "price_asc" ? a.price.amount - b.price.amount : b.price.amount - a.price.amount;
-      });
+    if (isPriceSort) {
+      rows = sortProductsByPrice(rows, q.sort === "price_asc" ? "asc" : "desc");
+      rows = rows.slice((q.page - 1) * q.pageSize, q.page * q.pageSize);
     }
     response.json({ success: true, data: rows, meta: { page: q.page, pageSize: q.pageSize, total, totalPages: Math.ceil(total / q.pageSize) } });
   } catch (error) { next(error); }
